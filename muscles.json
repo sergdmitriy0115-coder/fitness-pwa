@@ -1,0 +1,45 @@
+{
+  "version": "08.9.1",
+  "source_program": "program-v1.json",
+  "purpose": "Ориентировочная интерактивная карта групп мышц для состава программы; не медицинская иллюстрация и не оценка активации.",
+  "groups": {
+    "chest": {"name": "Грудные мышцы", "short_name": "Грудь", "family": "chest", "face": "front"},
+    "front-delts": {"name": "Передняя часть плеч", "short_name": "Передние дельты", "family": "shoulders", "face": "front"},
+    "lateral-delts": {"name": "Средняя часть плеч", "short_name": "Средние дельты", "family": "shoulders", "face": "front"},
+    "rear-delts": {"name": "Задняя часть плеч", "short_name": "Задние дельты", "family": "shoulders", "face": "back"},
+    "biceps": {"name": "Бицепсы", "short_name": "Бицепсы", "family": "arms", "face": "front"},
+    "triceps": {"name": "Трицепсы", "short_name": "Трицепсы", "family": "arms", "face": "back"},
+    "forearms": {"name": "Предплечья", "short_name": "Предплечья", "family": "arms", "face": "both"},
+    "abs": {"name": "Прямая мышца живота", "short_name": "Корпус", "family": "core", "face": "front"},
+    "obliques": {"name": "Косые мышцы живота", "short_name": "Косые мышцы", "family": "core", "face": "front"},
+    "upper-back": {"name": "Верх спины", "short_name": "Верх спины", "family": "back", "face": "back"},
+    "lats": {"name": "Широчайшие мышцы спины", "short_name": "Широчайшие", "family": "back", "face": "back"},
+    "lower-back": {"name": "Разгибатели поясницы", "short_name": "Поясница", "family": "back", "face": "back"},
+    "glutes": {"name": "Ягодичные мышцы", "short_name": "Ягодицы", "family": "legs", "face": "back"},
+    "quads": {"name": "Передняя поверхность бедра", "short_name": "Квадрицепсы", "family": "legs", "face": "front"},
+    "hamstrings": {"name": "Задняя поверхность бедра", "short_name": "Бицепсы бедра", "family": "legs", "face": "back"},
+    "calves": {"name": "Икроножные мышцы", "short_name": "Икры", "family": "legs", "face": "both"}
+  },
+  "exercises": {
+    "press": {"primary": ["chest"], "supporting": ["front-delts", "triceps"]},
+    "squat": {"primary": ["quads", "glutes"], "supporting": ["abs"]},
+    "row": {"primary": ["lats", "upper-back"], "supporting": ["biceps", "forearms", "abs"]},
+    "bug": {"primary": ["abs", "obliques"], "supporting": ["glutes"]},
+    "raise": {"primary": ["lateral-delts"], "supporting": ["rear-delts", "upper-back"]},
+    "tri": {"primary": ["triceps"], "supporting": ["front-delts", "abs"]},
+    "hinge": {"primary": ["glutes", "hamstrings"], "supporting": ["lower-back", "forearms", "abs"]},
+    "ohp": {"primary": ["front-delts", "lateral-delts"], "supporting": ["triceps", "abs"]},
+    "lunge": {"primary": ["quads", "glutes"], "supporting": ["hamstrings", "abs"]},
+    "curl": {"primary": ["biceps"], "supporting": ["forearms"]},
+    "plank": {"primary": ["abs", "obliques"], "supporting": ["front-delts", "glutes"]},
+    "push": {"primary": ["chest", "triceps"], "supporting": ["front-delts", "abs"]},
+    "bridge": {"primary": ["glutes"], "supporting": ["hamstrings", "abs"]},
+    "calf": {"primary": ["calves"], "supporting": ["glutes"]}
+  },
+  "optional_blocks": {
+    "a-full": ["curl", "calf"],
+    "b-full": ["raise", "bug"],
+    "v-full": ["curl", "plank"]
+  },
+  "review_note": "Связи упражнений и групп условные и требуют проверки компетентным специалистом перед публикацией. Основные и вспомогательные зоны показаны разными цветами; проценты не используются."
+}

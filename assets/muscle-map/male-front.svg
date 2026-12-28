@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 500" role="img" aria-label="Схематичная мужская фигура, вид спереди">
+  <title>Мужская фигура · спереди</title>
+  <g class="body-base">
+    <path class="body-outline" d="M75 403c-2 9-5 15-10 21l-8 9c-2 4 0 7 5 7h20c5 0 8-3 8-8l-1-21z M165 403c2 9 5 15 10 21l8 9c2 4 0 7-5 7h-20c-5 0-8-3-8-8l1-21z"/>
+    <path class="body-outline" d="M33 204c-2 7-5 13-7 19l-2 12c0 3 3 4 4 1l4-9-1 14c0 4 3 4 4 0l3-12 1 11c0 3 3 3 4-1l1-16 5-9 3-10z M207 204c2 7 5 13 7 19l2 12c0 3-3 4-4 1l-4-9 1 14c0 4-3 4-4 0l-3-12-1 11c0 3-3 3-4-1l-1-16-5-9-3-10z"/>
+    <path class="body-outline" d="M101 26C101 11 109 5 120 5s19 8 19 22l-2 14c-2 8-8 15-17 17-9-2-15-9-17-17z"/>
+    <path class="body-outline" d="M109 51h22l4 14 17 6c15 5 24 15 29 30l15 49c2 8-2 15-9 17-6 2-10-2-13-9l-13-32 1 43c0 20-3 36-8 51l-4 31 5 27c4 21 9 44 14 66l8 49c1 10-5 17-13 17-7 0-11-4-13-11l-19-60-8-30-9 0-8 30-19 60c-2 7-6 11-13 11-8 0-14-7-13-17l8-49c5-22 10-45 14-66l5-27-4-31c-5-15-8-31-8-51l1-43-13 32c-3 7-7 11-13 9-7-2-11-9-9-17l15-49c5-15 14-25 29-30l17-6z"/>
+    <path class="body-seam" d="M120 79v156M91 125c8 5 16 7 29 7s21-2 29-7M91 221c9 8 19 11 29 11s20-3 29-11M119 270v81M83 349l-8 62M157 349l8 62"/>
+  </g>
+  <g class="muscle-region" data-region="front-delts" aria-label="Передняя часть плеч" tabindex="0" role="button">
+    <path class="muscle-shape" d="M88 76c-12 1-19 8-21 19-1 8 4 15 12 16 8-1 14-7 17-16l3-12z"/>
+    <path class="muscle-shape" d="M152 76c12 1 19 8 21 19 1 8-4 15-12 16-8-1-14-7-17-16l-3-12z"/>
+  </g>
+  <g class="muscle-region" data-region="lateral-delts" aria-label="Средняя часть плеч" tabindex="0" role="button">
+    <path class="muscle-shape" d="M72 86c-8 5-11 13-9 21 2 7 7 10 13 9l8-17z"/>
+    <path class="muscle-shape" d="M168 86c8 5 11 13 9 21-2 7-7 10-13 9l-8-17z"/>
+  </g>
+  <g class="muscle-region" data-region="chest" aria-label="Грудные мышцы" tabindex="0" role="button">
+    <path class="muscle-shape" d="M96 98c8-6 17-6 23 0v30c-7 6-16 7-23 2-5-8-5-23 0-32z"/>
+    <path class="muscle-shape" d="M144 98c-8-6-17-6-23 0v30c7 6 16 7 23 2 5-8 5-23 0-32z"/>
+  </g>
+  <g class="muscle-region" data-region="biceps" aria-label="Бицепсы" tabindex="0" role="button">
+    <path class="muscle-shape" d="M61 111c5-5 11-5 15 0 3 8 2 21-2 31-4 6-10 7-15 2-3-11-2-24 2-33z"/>
+    <path class="muscle-shape" d="M179 111c-5-5-11-5-15 0-3 8-2 21 2 31 4 6 10 7 15 2 3-11 2-24-2-33z"/>
+  </g>
+  <g class="muscle-region" data-region="forearms" aria-label="Предплечья" tabindex="0" role="button">
+    <path class="muscle-shape" d="M44 155c5-4 10-3 13 2l-5 37-11 19c-4 2-8 0-9-4l8-30z"/>
+    <path class="muscle-shape" d="M196 155c-5-4-10-3-13 2l5 37 11 19c4 2 8 0 9-4l-8-30z"/>
+  </g>
+  <g class="muscle-region" data-region="obliques" aria-label="Косые мышцы живота" tabindex="0" role="button">
+    <path class="muscle-shape" d="M91 137c-5 10-7 23-5 39l7 23 10-5-3-27 4-24z"/>
+    <path class="muscle-shape" d="M149 137c5 10 7 23 5 39l-7 23-10-5 3-27-4-24z"/>
+  </g>
+  <g class="muscle-region" data-region="abs" aria-label="Прямая мышца живота" tabindex="0" role="button">
+    <path class="muscle-shape" d="M105 136c5 3 10 3 15 0 5 3 10 3 15 0l3 22-4 45c-8 5-20 5-28 0l-4-45z"/>
+    <path class="muscle-seam" d="M120 139v62M105 156h30M104 174h32M106 191h28"/>
+  </g>
+  <g class="muscle-region" data-region="quads" aria-label="Передняя поверхность бедра" tabindex="0" role="button">
+    <path class="muscle-shape" d="M91 235c8 0 17 2 24 6l-2 41-9 45-10 24-9-5 1-41-5-34z"/>
+    <path class="muscle-shape" d="M149 235c-8 0-17 2-24 6l2 41 9 45 10 24 9-5-1-41 5-34z"/>
+    <path class="muscle-seam" d="M111 250l-5 60M129 250l5 60"/>
+  </g>
+  <g class="muscle-region" data-region="calves" aria-label="Икроножные мышцы" tabindex="0" role="button">
+    <path class="muscle-shape" d="M77 350c6-4 13-4 18 0l-2 29-8 33-9 7-7-5 2-33z"/>
+    <path class="muscle-shape" d="M163 350c-6-4-13-4-18 0l2 29 8 33 9 7 7-5-2-33z"/>
+  </g>
+  <g class="anatomy-detail" aria-hidden="true">
+    <path class="muscle-seam" d="M94 91c8 5 17 7 26 7m26-7c-8 5-17 7-26 7M98 100c6 9 8 19 7 28m37-28c-6 9-8 19-7 28"/>
+    <path class="muscle-seam" d="M82 112c-5 10-8 22-8 35m84-35c5 10 8 22 8 35M96 135c-4 12-4 27-1 40m50-40c4 12 4 27 1 40"/>
+    <path class="muscle-seam" d="M89 182c8 8 18 12 31 12s23-4 31-12M92 206c8 7 17 10 28 10s20-3 28-10M111 232c-3 12-4 25-2 37m20-37c3 12 4 25 2 37"/>
+    <path class="muscle-seam" d="M88 276c8 10 12 22 11 36m53-36c-8 10-12 22-11 36M80 351c6 3 12 4 18 2m62-2c-6 3-12 4-18 2M77 382c5 4 10 5 16 4m54-4c-5 4-10 5-16 4"/>
+  </g>
+</svg>

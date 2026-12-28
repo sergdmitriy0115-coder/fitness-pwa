@@ -1,0 +1,305 @@
+'use strict';
+const $=s=>document.querySelector(s), main=$('#main');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const navs=[['home','Сегодня'],['plans','Планы'],['library','Библиотека'],['calendar','Календарь'],['settings','Настройки']];
+const letters=['А','Б','В'], keys={'А':'a','Б':'b','В':'v'}, titles={'А':'Грудь и плечи','Б':'Спина и руки','В':'Ноги и верх тела'};
+const cover={'А':'assets/plan-a-desktop.jpg','Б':'assets/plan-covers/09.4/plan-b.jpg','В':'assets/plan-covers/09.4/plan-v.jpg'};
+const calmCover={yoga:'assets/photo-reference/calm-yoga-mat.jpg',shoulders:'assets/plan-covers/09.4/shoulders.jpg',legs:'assets/plan-covers/09.4/legs.jpg'};
+let program,visuals,muscles,db,state,screen='home',duration='30',filter='',groupFilter='',equipmentFilter='',monthOffset=0,selectedPlan=null,frameIndex=0,installEvent=null,clockId=null,offlineReady=false;
+const fresh=()=>({version:1,revision:0,queue:'А',history:[],custom:[],active:null});
+function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open('training-pwa-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('База занята другой вкладкой'));});}
+function read(){return new Promise((resolve,reject)=>{const r=db.transaction('state').objectStore('state').get('main');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});}
+function persist(){return new Promise((resolve,reject)=>{
+ const t=db.transaction('state','readwrite'),store=t.objectStore('state'),r=store.get('main');let revision;
+ r.onsuccess=()=>{const current=r.result?.revision||0;if(current!==(state.revision||0)){t.abort();return}
+  revision=current+1;store.put({...structuredClone(state),revision},'main')};
+ t.oncomplete=()=>{state.revision=revision;resolve()};t.onerror=()=>reject(t.error);t.onabort=()=>reject(Error('conflict or storage failure'));
+});}
+let writeChain=Promise.resolve();
+function save(){const job=writeChain.then(async()=>{try{await persist();return true}catch(e){
+ const current=await read().catch(()=>null);if(current){state=current;render()}
+ toast('Не удалось сохранить. Возможно, данные изменились в другой вкладке.');return false}});
+ writeChain=job.catch(()=>false);return job;}
+function toast(s){$('#toast').textContent=s;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('#toast').textContent='',4500)}
+function button(text,action,value='',cls='secondary'){return '<button class="'+cls+'" data-action="'+action+'" data-value="'+esc(value)+'">'+esc(text)+'</button>'}
+function pic(src,cls='exercise',alt=''){return '<img class="'+cls+'" src="./'+esc(src.replace(/^\//,''))+'" alt="'+esc(alt)+'" loading="lazy">'}
+function heading(k,t,desc=''){return '<div class="intro"><p class="eyebrow">'+esc(k)+'</p><h1>'+esc(t)+'</h1><p class="muted">'+esc(desc)+'</p></div>'}
+function section(t,body){return '<section class="section"><div class="section-head"><h2>'+esc(t)+'</h2></div>'+body+'</section>'}
+function rowsFor(l,d){return program.variants[keys[l]+'-'+d]||[]}
+function exName(id){return program.exercise_texts[id]?.name||id}
+function art(id){return visuals.items.find(x=>x.id===id)}
+function coverCard(title,src,sub,action,value){return '<article class="cover">'+pic(src,'','')+'<div class="cover-copy"><p class="eyebrow">'+esc(sub)+'</p><h3>'+esc(title)+'</h3>'+button('Открыть',action,value)+'</div></article>'}
+function durationButtons(){return ['15','30','full'].map(d=>button(d==='full'?'45–60 минут':d+' минут','duration',d,'choice '+(duration===d?'selected':''))).join('')}
+function home(){
+ const l=state.queue, active=state.active;
+ return heading('ПЛАН НА СЕГОДНЯ','Тренировка в своём темпе.','Выбери длительность — состав уже готов.')+
+ '<article class="hero">'+pic(cover[l],'','Обложка плана '+l)+'<div class="hero-copy"><p class="eyebrow">СИЛОВАЯ · БЛИЖАЙШИЙ ПЛАН</p><h2>'+l+' · '+titles[l]+'</h2><p class="muted">Дома · очередь А → Б → В</p><div class="row">'+durationButtons()+'</div><div class="row">'+(active?button('Продолжить занятие','resume','','primary'):button('Начать тренировку','start',l,'primary'))+button('Состав и карта','plan',l)+'</div></div></article>'+
+ section('План в движении','<div class="rail">'+letters.map(x=>coverCard(x+' · '+titles[x],cover[x],'СИЛОВОЙ ПЛАН','plan',x)).join('')+'</div>')+
+ section('Размяться или восстановиться','<div class="rail">'+program.calm_programs.map(x=>coverCard(x.name,calmCover[x.id],Math.round(x.duration_seconds/60)+' минут','calm',x.id)).join('')+'</div>');
+}
+function mapHtml(ids=[],back=false){
+ const src=back?'assets/muscle-map/male-back.svg':'assets/muscle-map/male-front.svg';
+ return '<div class="map" data-map="'+esc(ids.join(','))+'">'+pic(src,'body-map',back?'Вид сзади':'Вид спереди')+'</div><p class="note">'+esc(ids.map(x=>muscles.groups[x]?.name||x).join(' · ')||'Группы указаны ориентировочно.')+'</p>';
+}
+function plans(){
+ return heading('КАТАЛОГ','Планы тренировок','Выбирай готовый план или собери свой.')+
+ '<div class="row">'+durationButtons()+button('Создать свой план','builder')+'</div><div class="grid">'+
+ letters.map(x=>coverCard(x+' · '+titles[x],cover[x],'СИЛОВОЙ ПЛАН','plan',x)).join('')+
+ program.calm_programs.map(x=>coverCard(x.name,calmCover[x.id],'СПОКОЙНЫЙ КОМПЛЕКС','calm',x.id)).join('')+
+ state.custom.map(x=>'<article class="card"><h3>'+esc(x.name)+'</h3><div class="row">'+button('Открыть','custom',x.id)+button('Удалить','delete-custom',x.id)+'</div></article>').join('')+'</div>';
+}
+function library(){
+ const q=filter.toLocaleLowerCase('ru');
+ const allRows=Object.values(program.variants).flat();
+ const entries=visuals.items.filter(x=>{
+  if(!(x.name+' '+x.id).toLocaleLowerCase('ru').includes(q))return false;
+  const g=muscles.exercises[x.id];
+  if(groupFilter&&![...(g?.primary||[]),...(g?.supporting||[])].some(id=>muscles.groups[id]?.family===groupFilter))return false;
+  const row=allRows.find(r=>r.exercise_id===x.id);
+  if(equipmentFilter==='dumbbells'&&!row?.dumbbells)return false;
+  if(equipmentFilter==='body'&&(!row||row.dumbbells))return false;
+  return true;
+ });
+ return heading('БИБЛИОТЕКА','Упражнения','Статичные кадры начала и конца. Техника и инвентарь — в карточке.')+
+ '<div class="toolbar"><input id="search" aria-label="Поиск упражнения" placeholder="Поиск упражнения" value="'+esc(filter)+'">'+
+ '<select id="group-filter" aria-label="Группа мышц"><option value="">Все мышцы</option>'+Object.entries({chest:'Грудь',shoulders:'Плечи',arms:'Руки',back:'Спина',core:'Корпус',legs:'Ноги'}).map(([v,n])=>'<option value="'+v+'" '+(v===groupFilter?'selected':'')+'>'+n+'</option>').join('')+'</select>'+
+ '<select id="equipment-filter" aria-label="Инвентарь"><option value="">Весь инвентарь</option><option value="dumbbells" '+(equipmentFilter==='dumbbells'?'selected':'')+'>Гантели</option><option value="body" '+(equipmentFilter==='body'?'selected':'')+'>Без гантелей</option></select></div><div class="grid" id="lib-grid">'+
+ entries.map(x=>'<article class="card">'+(x.frames[0]?pic(x.frames[0].src,'exercise',x.name):'')+'<h3>'+esc(x.name)+'</h3><p class="muted">'+esc(program.exercise_texts[x.id]?.technique||'Спокойный комплекс · инструкция в карточке')+'</p>'+button('Открыть кадры','exercise',x.id)+'</article>').join('')+'</div>';
+}
+function showModal(html){$('#modal-content').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();highlightMaps($('#modal-content'))}
+function highlightMaps(root){
+ root.querySelectorAll('[data-map]').forEach(async box=>{
+  const ids=(box.dataset.map||'').split(',');
+  const image=box.querySelector('img');if(!image)return;
+  try{const response=await fetch(image.src);const svg=await response.text();if(!svg.startsWith('<svg'))return;
+   const doc=new DOMParser().parseFromString(svg,'image/svg+xml'),el=doc.documentElement;
+   const style=doc.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='.body-outline{fill:#344553;stroke:#718494;stroke-width:1}.body-seam{fill:none;stroke:#718494;stroke-width:1}.muscle-shape{fill:#465867;stroke:#263541;stroke-width:1}.muscle-region.active .muscle-shape{fill:#ee5964}';
+   el.prepend(style);el.querySelectorAll('[data-region]').forEach(g=>g.classList.toggle('active',ids.includes(g.getAttribute('data-region'))));el.setAttribute('height','200');el.setAttribute('width','120');image.replaceWith(document.importNode(el,true));
+  }catch{}
+ });
+}
+function exerciseModal(id,index=0){
+ const entry=art(id);if(!entry)return;
+ const info=program.exercise_texts[id]||program.calm_programs.flatMap(p=>p.steps).find(x=>x.id===id)||{};
+ const groups=muscles.exercises[id];const frames=entry.frames||[];frameIndex=index;
+ showModal('<p class="eyebrow">КАРТОЧКА УПРАЖНЕНИЯ</p><h2>'+esc(entry.name)+'</h2>'+
+ (frames[index]?pic(frames[index].src,'frame',entry.name):'')+
+ '<div class="row">'+frames.map((f,i)=>button(frames.length===1?'Удержание':i===0?'Начало':'Конец','frame',id+'|'+i,'choice '+(i===index?'selected':''))).join('')+'</div>'+
+ '<p>'+esc(info.technique||info.text||'Сверь положение с описанием комплекса.')+'</p>'+
+ (groups?'<h3>Группы мышц</h3>'+mapHtml([...groups.primary,...groups.supporting])+button('Вид сзади','map-back',id):'')+
+ '<p class="note">Иллюстрация предварительная. Проверь технику и опоры перед выполнением.</p>');
+}
+function planModal(l){
+ selectedPlan=l;const rows=rowsFor(l,duration),groups=[...new Set(rows.flatMap(r=>muscles.exercises[r.exercise_id]?.primary||[]))];
+ showModal('<p class="eyebrow">СОСТАВ ПЛАНА</p><h2>'+esc(l+' · '+titles[l])+'</h2><div class="row">'+durationButtons()+'</div>'+
+ mapHtml(groups)+'<div class="row">'+button('Вид спереди','plan-map','front')+button('Вид сзади','plan-map','back')+'</div>'+
+ '<ol>'+rows.map(r=>'<li>'+esc(exName(r.exercise_id))+' · '+r.sets+' подход. · '+r.reps_or_seconds+'</li>').join('')+'</ol>'+
+ '<div class="row">'+button('Начать этот план','start',l,'primary')+'</div><p class="note">Просмотр не меняет очередь.</p>');
+}
+function calmModal(id){
+ const p=program.calm_programs.find(x=>x.id===id);if(!p)return;
+ showModal('<p class="eyebrow">СПОКОЙНЫЙ КОМПЛЕКС</p><h2>'+esc(p.name)+'</h2>'+
+ '<ol>'+p.steps.map(s=>'<li>'+esc(s.name)+' · '+Math.round(s.seconds/60*10)/10+' мин</li>').join('')+'</ol>'+
+ button('Начать комплекс','start-calm',id,'primary'));
+}
+function activeRows(a){
+ const rows=a.kind==='custom'?(state.custom.find(x=>x.id===a.customId)?.rows||a.rows||[]):rowsFor(a.letter,a.duration);
+ return rows.map((r,i)=>{const x=a.overrides?.[i];return x?{...r,exercise_id:x.id,weight_each_kg:x.weight_each_kg,dumbbells:x.dumbbells,reps_or_seconds:x.reps,text:x.text}:r});
+}
+function startStrength(l,customId=null){
+ if(state.active){screen='session';$('#modal').close();render();toast('Продолжено незавершённое занятие');return}
+ const custom=state.custom.find(x=>x.id===customId);
+ state.active={id:uid(),kind:custom?'custom':'strength',letter:l||state.queue,customId,rows:custom?.rows||null,duration,stage:custom?'main':'warmup',step:0,row:0,set:0,sets:[],started:Date.now()};
+ screen='session';$('#modal').close();render();
+}
+function startCalm(id){
+ if(state.active){screen='session';$('#modal').close();render();toast('Продолжено незавершённое занятие');return}
+ state.active={id:uid(),kind:'calm',programId:id,stage:'calm',step:0,started:Date.now(),sets:[]};
+ screen='session';$('#modal').close();render();
+}
+function session(){
+ const a=state.active;if(!a)return heading('ЗАНЯТИЕ','Нет активного занятия')+button('На главную','nav','home');
+ const calm=program.calm_programs.find(x=>x.id===a.programId);
+ let body='',title=a.kind==='calm'?calm?.name:a.kind==='custom'?'Свой план':a.letter+' · '+titles[a.letter];
+ if(a.stage==='warmup'||a.stage==='cooldown'||a.stage==='calm'){
+  const list=a.stage==='warmup'?program.warmup:a.stage==='cooldown'?program.cooldown:calm?.steps||[];
+  const step=list[a.step];
+  if(!step)return heading('ЗАНЯТИЕ',title||'Занятие')+button('Завершить','finish');
+  const seconds=typeof step.seconds==='number'?step.seconds:step.seconds?.[a.duration]||60;
+  body='<p class="eyebrow">'+(a.stage==='warmup'?'РАЗМИНКА':a.stage==='cooldown'?'ЗАВЕРШЕНИЕ':'КОМПЛЕКС')+' · '+(a.step+1)+' / '+list.length+'</p><h2>'+esc(step.name)+'</h2><p>'+esc(step.text||'')+'</p>'+
+ '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button('Запустить таймер','timer')+button('Следующий шаг','next','','primary')+'</div>'+
+ (art(step.id)?.frames[0]?pic(art(step.id).frames[0].src,'frame',step.name):'');
+ }else if(a.stage==='rest'){
+  body='<p class="eyebrow">ОТДЫХ</p><h2>Восстанови дыхание</h2><p class="clock" id="clock" data-seconds="'+a.restSeconds+'">'+clockText(a.restSeconds)+'</p>'+
+  '<div class="row">'+button('Запустить таймер','timer')+button('Продолжить','next','','primary')+'</div>';
+ }else if(a.stage==='main'){
+  const rows=activeRows(a),r=rows[a.row];if(!r)return heading('ЗАНЯТИЕ','Основная часть завершена')+button('Продолжить','next','','primary');
+  const id=r.exercise_id,entry=art(id),info=program.exercise_texts[id]||{};
+  body='<p class="eyebrow">ОСНОВНАЯ ЧАСТЬ · '+(a.row+1)+' / '+rows.length+'</p><h2>'+esc(a.overrides?.[a.row]?.name||exName(id))+'</h2>'+
+ (entry?.frames[0]?pic(entry.frames[0].src,'frame',exName(id)):'')+'<p>'+esc(info.technique||r.text||'')+'</p>'+
+ '<p class="note">Подход '+(a.set+1)+' из '+r.sets+' · '+r.reps_or_seconds+' повторов / секунд по плану</p>'+
+ '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
+ '<div class="row">'+button('Подход выполнен','set','','primary')+button('Заменить','replace',id)+button('Пропустить упражнение','skip')+'</div>';
+ }
+ return '<div class="focus">'+heading('ТЕКУЩЕЕ ЗАНЯТИЕ',title||'Тренировка')+'<article class="card">'+body+'</article><div class="row">'+button('На главную','nav','home')+button('Завершить досрочно','finish-partial')+'</div></div>';
+}
+function clockText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function timer(){
+ const el=$('#clock');if(!el)return;clearInterval(clockId);
+ const a=state.active;let seconds=Number(el.dataset.seconds),end=Date.now()+seconds*1000;
+ if(a.timerEnd&&a.timerEnd>Date.now())end=a.timerEnd;else if(a.timerEnd)end=Date.now();
+ a.timerEnd=end;save();
+ const tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));el.textContent=clockText(left);if(!left){clearInterval(clockId);toast('Время истекло')}};
+ tick();clockId=setInterval(tick,250);
+}
+function next(){
+ const a=state.active;if(!a)return;delete a.timerEnd;
+ if(a.stage==='rest'){a.stage='main';return}
+ if(a.stage==='warmup'){a.step++;if(a.step>=program.warmup.length){a.stage='main';a.step=0}return}
+ if(a.stage==='cooldown'){a.step++;if(a.step>=Math.min(program.cooldown.length,a.duration==='full'?4:3))complete(false);return}
+ if(a.stage==='calm'){a.step++;const p=program.calm_programs.find(x=>x.id===a.programId);if(a.step>=p.steps.length)complete(false);return}
+ if(a.stage==='main'&&a.row>=activeRows(a).length){a.stage='cooldown';a.step=0}
+}
+function complete(partial){
+ const a=state.active;if(!a)return;
+ const p=program.calm_programs.find(x=>x.id===a.programId);
+ state.history.unshift({id:a.id,date:today(),name:a.kind==='calm'?p?.name:a.kind==='custom'?(state.custom.find(x=>x.id===a.customId)?.name||'Свой план'):a.letter+' · '+titles[a.letter],kind:a.kind,partial,sets:a.sets.length,started:a.started,finished:Date.now()});
+ partial=partial||!!a.skipped;
+ state.history[0].partial=partial;
+ if(a.kind==='strength'&&!partial&&a.letter===state.queue)state.queue=letters[(letters.indexOf(state.queue)+1)%3];
+ state.active=null;screen='calendar';toast(partial?'Частичное занятие сохранено':'Занятие сохранено в календаре');
+}
+function advanceSet(skip=false){
+ const a=state.active;if(!a||a.stage!=='main')return;const rows=activeRows(a),r=rows[a.row];if(!r)return;
+ if(!skip){const w=Number($('#weight')?.value||0);if(!Number.isFinite(w)||w<0||w>200){toast('Проверь вес');return false}a.sets.push({row:a.row,set:a.set,weight:w});a.set++;}else {a.set=r.sets;a.skipped=true;}
+ const rest=r.rest_seconds||60;
+ if(a.set>=r.sets){a.row++;a.set=0}
+ if(a.row>=rows.length){a.stage='cooldown';a.step=0}
+ else if(!skip){a.stage='rest';a.restSeconds=rest}
+ return true;
+}
+function calendar(){
+ const current=new Date(),now=new Date(current.getFullYear(),current.getMonth()+monthOffset,1),y=now.getFullYear(),m=now.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ const prefix=y+'-'+String(m+1).padStart(2,'0')+'-';
+ const cells=Array.from({length:first},()=>'<div></div>').join('')+Array.from({length:days},(_,i)=>{
+  const date=prefix+String(i+1).padStart(2,'0'),done=state.history.some(x=>x.date===date);
+  return '<div class="day '+(done?'done':'')+'">'+(i+1)+(done?' · ●':'')+'</div>';
+ }).join('');
+ return heading('ИСТОРИЯ','Календарь','Занятия хранятся на этом устройстве.')+
+ '<article class="card"><div class="row">'+button('←','month','-1')+'<h2>'+esc(now.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}))+'</h2>'+button('→','month','1')+'</div><div class="calendar">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<div class="muted">'+d+'</div>').join('')+cells+'</div></article>'+
+ section('Последние занятия',state.history.length?'<div class="grid">'+state.history.map(x=>'<article class="card"><p class="eyebrow">'+esc(x.date)+'</p><h3>'+esc(x.name)+'</h3><p class="muted">'+(x.partial?'Частично':'Завершено')+'</p></article>').join('')+'</div>':'<p class="muted">Пока нет записей. Заверши первое занятие.</p>');
+}
+function settings(){
+ return heading('ЛИЧНОЕ ПРИЛОЖЕНИЕ','Настройки','Данные хранятся в браузере этого устройства.')+
+ '<section class="section card"><h2>Установка</h2><p class="muted">Установи приложение через меню браузера. На iPhone открой Safari → Поделиться → На экран «Домой».</p>'+
+ button('Установить приложение','install','','primary')+'<p class="note">Для установки нужен HTTPS или localhost. После первой полной загрузки доступны офлайн-материалы.</p></section>'+
+ '<section class="section card"><h2>Резервная копия</h2><p class="muted">Перенеси файл на другое устройство или сохрани на компьютере.</p><div class="row">'+
+ button('Скачать копию','export')+'<label class="secondary">Восстановить<input id="import-file" type="file" accept=".json,application/json"></label></div></section>'+
+ '<section class="section card"><h2>Хранение</h2><p class="muted">Очистка данных браузера удалит локальную историю. Регулярно сохраняй копию.</p>'+button('Запросить постоянное хранение','persist-storage')+'</section>';
+}
+function builder(){
+ const opts=Object.entries(program.exercise_texts).map(([id,x])=>'<option value="'+esc(id)+'">'+esc(x.name)+'</option>').join('');
+ const line=()=>'<div class="builder-row card"><label>Упражнение<select class="build-ex">'+opts+'</select></label><div class="row"><label>Подходы<input class="build-sets" type="number" min="1" max="10" value="2"></label><label>Повторы / секунды<input class="build-reps" type="number" min="1" max="600" value="8"></label></div></div>';
+ showModal('<h2>Свой план</h2><label>Название<input id="build-name" maxlength="80" placeholder="Например, короткая тренировка"></label><div id="build-rows">'+line()+'</div><div class="row">'+button('Добавить упражнение','build-add')+button('Сохранить план','build-save','','primary')+'</div>');
+}
+function render(){
+ $('#nav').innerHTML=navs.map(([id,n])=>'<button data-nav="'+id+'" class="'+(screen===id?'active':'')+'">'+n+'</button>').join('');
+ $('#connection').textContent=!navigator.onLine?'Офлайн':offlineReady?'Готово офлайн':'Локальный профиль';
+ const views={home,plans,library,calendar,settings,session};
+ main.innerHTML=(views[screen]||home)();
+ if(screen==='session'&&state.active?.timerEnd){const el=$('#clock');if(el){const end=state.active.timerEnd;clearInterval(clockId);const tick=()=>{el.textContent=clockText(Math.max(0,Math.ceil((end-Date.now())/1000)));if(Date.now()>=end)clearInterval(clockId)};tick();clockId=setInterval(tick,250)}}
+}
+async function exportBackup(){
+ const blob=new Blob([JSON.stringify({format:'training-pwa-backup',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='training-backup-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function validBackup(b){
+ if(b?.format!=='training-pwa-backup'||b.version!==1)return false;
+ const d=b.data;return d?.version===1&&letters.includes(d.queue)&&Array.isArray(d.history)&&Array.isArray(d.custom)&&
+  d.history.length<100000&&d.custom.length<1000&&d.custom.every(p=>typeof p.name==='string'&&Array.isArray(p.rows)&&p.rows.every(r=>!!program.exercise_texts[r.exercise_id]&&Number.isInteger(r.sets)&&r.sets>0&&r.sets<=10))&&
+  (d.active===null||(typeof d.active?.id==='string'&&['strength','custom','calm'].includes(d.active.kind)&&['warmup','main','rest','cooldown','calm'].includes(d.active.stage)));
+}
+document.addEventListener('change',async e=>{
+ if(e.target.id==='group-filter'||e.target.id==='equipment-filter'){
+  groupFilter=$('#group-filter').value;equipmentFilter=$('#equipment-filter').value;render();return;
+ }
+ if(e.target.id!=='import-file')return;
+ const file=e.target.files[0];if(!file)return;
+ try{if(file.size>20_000_000)throw Error();const b=JSON.parse(await file.text());if(!validBackup(b))throw Error();
+  if(!confirm('Заменить локальные данные содержимым резервной копии?'))return;
+  const old=state;state={...b.data,revision:old.revision||0};if(!await save()){state=await read().catch(()=>old)||old;return}screen='calendar';render();toast('Копия восстановлена');
+ }catch{toast('Файл резервной копии не распознан')}finally{e.target.value=''}
+});
+let busy=false;
+document.addEventListener('click',async e=>{
+ const nav=e.target.closest('[data-nav]');if(nav){screen=nav.dataset.nav;if($('#modal').open)$('#modal').close();render();window.scrollTo(0,0);return}
+ if(e.target.id==='close-modal'){$('#modal').close();return}
+ const b=e.target.closest('[data-action]');if(!b||busy)return;
+ const action=b.dataset.action,v=b.dataset.value;let changed=false;
+ busy=true;
+ try{
+  switch(action){
+   case 'duration':duration=v;if($('#modal').open&&selectedPlan)planModal(selectedPlan);else render();break;
+   case 'nav':screen=v;render();break;
+   case 'month':monthOffset=Math.max(-120,Math.min(120,monthOffset+Number(v)));render();break;
+   case 'plan':planModal(v);break;
+   case 'plan-map':{const rows=rowsFor(selectedPlan,duration),groups=[...new Set(rows.flatMap(r=>muscles.exercises[r.exercise_id]?.primary||[]))];const box=$('#modal-content .map');if(box){const temp=document.createElement('div');temp.innerHTML=mapHtml(groups,v==='back');box.replaceWith(temp.firstElementChild);highlightMaps($('#modal-content'));}break}
+   case 'exercise':exerciseModal(v);break;
+   case 'frame':{const [id,i]=v.split('|');exerciseModal(id,Number(i));break}
+   case 'map-back':{const g=muscles.exercises[v];if(g){const box=$('#modal-content .map'),temp=document.createElement('div');temp.innerHTML=mapHtml([...g.primary,...g.supporting],true);box.replaceWith(temp.firstElementChild);highlightMaps($('#modal-content'));}break}
+   case 'calm':calmModal(v);break;
+   case 'start':startStrength(v);changed=true;break;
+   case 'start-calm':startCalm(v);changed=true;break;
+   case 'resume':screen='session';render();break;
+   case 'timer':timer();break;
+   case 'next':next();changed=true;break;
+   case 'set':if(advanceSet()!==false)changed=true;break;
+   case 'skip':if(confirm('Пропустить оставшиеся подходы упражнения?')){advanceSet(true);changed=true}break;
+   case 'finish-partial':if(confirm('Завершить занятие досрочно и сохранить его как частичное?')){complete(true);changed=true}break;
+   case 'finish':complete(false);changed=true;break;
+   case 'replace':{
+    const choices=program.alternatives[v]?.replace||[];
+    showModal('<h2>Замена упражнения</h2>'+(choices.length?choices.map((x,i)=>'<p>'+esc(x.name)+'</p>'+button('Выбрать','choose-replace',v+'|'+i)).join(''):'<p>Для этого упражнения замена не задана.</p>'));break;
+   }
+   case 'choose-replace':{
+    const [id,i]=v.split('|'),choice=program.alternatives[id]?.replace?.[Number(i)],a=state.active;
+    if(choice&&a){if(!a.overrides)a.overrides={};a.overrides[a.row]=choice;$('#modal').close();changed=true;}break;
+   }
+   case 'builder':builder();break;
+   case 'build-add':{const rows=$('#build-rows'),copy=rows.firstElementChild.cloneNode(true);rows.append(copy);break}
+   case 'build-save':{
+    const name=$('#build-name').value.trim(),rows=[...document.querySelectorAll('.builder-row')].map(r=>({exercise_id:r.querySelector('.build-ex').value,sets:Number(r.querySelector('.build-sets').value),reps_or_seconds:Number(r.querySelector('.build-reps').value),weight_each_kg:0,rest_seconds:60}));
+    if(!name||!rows.length||rows.length>30||rows.some(r=>!Number.isInteger(r.sets)||r.sets<1||r.sets>10||!Number.isInteger(r.reps_or_seconds)||r.reps_or_seconds<1||r.reps_or_seconds>600)){toast('Проверь название и параметры');break}
+    state.custom.push({id:uid(),name,rows});$('#modal').close();screen='plans';changed=true;break;
+   }
+   case 'custom':{const p=state.custom.find(x=>x.id===v);if(p)showModal('<h2>'+esc(p.name)+'</h2><ol>'+p.rows.map(r=>'<li>'+esc(exName(r.exercise_id))+' · '+r.sets+'</li>').join('')+'</ol>'+button('Начать','start-custom',v,'primary'));break}
+   case 'start-custom':startStrength(null,v);changed=true;break;
+   case 'delete-custom':if(confirm('Удалить свой план?')){state.custom=state.custom.filter(x=>x.id!==v);changed=true}break;
+   case 'export':await exportBackup();break;
+   case 'install':if(installEvent){installEvent.prompt();await installEvent.userChoice;installEvent=null}else toast('Используй меню установки браузера. На iPhone — Поделиться → На экран «Домой».');break;
+   case 'persist-storage':{const ok=await navigator.storage?.persist?.();toast(ok?'Постоянное хранение разрешено':'Браузер управляет хранением автоматически');break}
+  }
+  if(changed){await save();render();window.scrollTo(0,0)}
+ }catch(err){console.error(err);toast('Не удалось выполнить действие')}
+ finally{busy=false}
+});
+document.addEventListener('input',e=>{if(e.target.id==='search'){const pos=e.target.selectionStart;filter=e.target.value;main.innerHTML=library();const input=$('#search');input.focus();input.setSelectionRange(pos,pos)}});
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
+window.addEventListener('online',()=>{$('#connection').textContent='Локальный профиль'});
+window.addEventListener('offline',()=>{$('#connection').textContent='Офлайн'});
+async function init(){
+ try{
+  [program,visuals,muscles]=await Promise.all(['program.json','visuals.json','muscles.json'].map(async f=>{const r=await fetch('./'+f);if(!r.ok)throw Error(f);return r.json()}));
+  db=await openDb();state=await read()||fresh();render();
+  if('serviceWorker'in navigator&&isSecureContext){
+   navigator.serviceWorker.register('./sw.js').then(reg=>{
+    const watch=worker=>{if(!worker)return;worker.addEventListener('statechange',()=>{if(worker.state==='redundant'&&!offlineReady)toast('Не удалось загрузить офлайн-материалы. Проверь свободное место и сеть.')})};
+    watch(reg.installing);reg.addEventListener('updatefound',()=>watch(reg.installing));
+    return navigator.serviceWorker.ready;
+   }).then(()=>{offlineReady=true;$('#connection').textContent=navigator.onLine?'Готово офлайн':'Офлайн'}).catch(()=>toast('Офлайн-режим недоступен'));
+  }
+ }catch(e){main.innerHTML='<h2>Не удалось открыть приложение</h2><p>Проверь доступ к локальному хранилищу и перезагрузи страницу.</p>';console.error(e)}
+}
+init();
