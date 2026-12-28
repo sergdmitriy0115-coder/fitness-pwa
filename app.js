@@ -112,12 +112,12 @@ function activeRows(a){
 function startStrength(l,customId=null){
  if(state.active){screen='session';$('#modal').close();render();toast('Продолжено незавершённое занятие');return}
  const custom=state.custom.find(x=>x.id===customId);
- state.active={id:uid(),kind:custom?'custom':'strength',letter:l||state.queue,customId,rows:custom?.rows||null,duration,stage:custom?'main':'warmup',step:0,row:0,set:0,sets:[],started:Date.now()};
+ state.active={id:uid(),kind:custom?'custom':'strength',letter:l||state.queue,customId,rows:custom?.rows||null,duration,stage:custom?'main':'warmup',step:0,row:0,set:0,sets:[],started:Date.now(),readyAt:Date.now()+3000};
  screen='session';$('#modal').close();render();
 }
 function startCalm(id){
  if(state.active){screen='session';$('#modal').close();render();toast('Продолжено незавершённое занятие');return}
- state.active={id:uid(),kind:'calm',programId:id,stage:'calm',step:0,started:Date.now(),sets:[]};
+ state.active={id:uid(),kind:'calm',programId:id,stage:'calm',step:0,started:Date.now(),sets:[],readyAt:Date.now()+3000};
  screen='session';$('#modal').close();render();
 }
 let sessionPose = {key:'', index:0};
@@ -171,6 +171,7 @@ function techniqueBlock(text){
 }
 function session(){
  const a=state.active;if(!a)return heading('ЗАНЯТИЕ','Нет активного занятия')+button('На главную','nav','home');
+ if(a.readyAt&&a.readyAt>Date.now())return '<div class="ready-screen" role="status"><p class="eyebrow">ПРИГОТОВЬСЯ</p><h1>Начинаем программу</h1><div id="ready-count" class="ready-count">'+Math.ceil((a.readyAt-Date.now())/1000)+'</div><p>Первый шаг уже готов</p>'+button('Начать сейчас','ready-skip','','primary')+'</div>';
  const calm=program.calm_programs.find(x=>x.id===a.programId);
  let muscleId=null,body='',title=a.kind==='calm'?calm?.name:a.kind==='custom'?'Свой план':a.letter+' · '+titles[a.letter];
  if(a.stage==='warmup'||a.stage==='cooldown'||a.stage==='calm'){
@@ -181,10 +182,16 @@ function session(){
   const id=step.id==='rehearsal'?activeRows(a)[0]?.exercise_id:step.id; muscleId=id;
   body='<p class="eyebrow">'+(a.stage==='warmup'?'РАЗМИНКА':a.stage==='cooldown'?'ЗАВЕРШЕНИЕ':'КОМПЛЕКС')+' · '+(a.step+1)+' / '+list.length+'</p><h2>'+esc(step.name)+'</h2>'+
    sessionVisual(id,a.stage+'-'+a.step)+techniqueBlock(techniqueText(step,a))+
-   '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button('Запустить таймер','timer')+button('Следующий шаг','next','','primary')+'</div>';
+   '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button(a.timerPaused?'Продолжить таймер':'Пауза','timer')+button('Следующий шаг','next','','primary')+'</div>';
  }else if(a.stage==='rest'){
-  body='<p class="eyebrow">ОТДЫХ</p><h2>Восстанови дыхание</h2><p class="clock" id="clock" data-seconds="'+a.restSeconds+'">'+clockText(a.restSeconds)+'</p>'+
-  '<div class="row">'+button('Запустить таймер','timer')+button('Продолжить','next','','primary')+'</div>';
+  const rows=activeRows(a),r=rows[a.row],id=r?.exercise_id;
+  const remaining=a.timerEnd?Math.max(0,Math.ceil((a.timerEnd-Date.now())/1000)):a.restSeconds;
+  body=(id?sessionVisual(id,'rest-'+a.row+'-'+a.set):'')+
+   '<p class="eyebrow">ДАЛЕЕ · '+(a.row+1)+' / '+rows.length+'</p><h2>'+esc(id?exName(id):'Следующий шаг')+'</h2>'+
+   '<div class="rest-countdown"><p class="eyebrow">ОТДЫХ</p><p class="clock" id="clock" data-seconds="'+remaining+'" aria-label="Осталось времени">'+clockText(remaining)+'</p>'+
+   button('Изменить время отдыха','rest-settings','','rest-adjust')+'</div>'+
+   '<div class="row rest-actions">'+button('+20 с','rest-add')+button('Пропустить','next','','primary')+'</div>';
+  muscleId=id;
  }else if(a.stage==='main'){
   const rows=activeRows(a),r=rows[a.row];if(!r)return heading('ЗАНЯТИЕ','Основная часть завершена')+button('Продолжить','next','','primary');
   const id=r.exercise_id,info=program.exercise_texts[id]||{}; muscleId=id;
@@ -192,6 +199,7 @@ function session(){
    sessionVisual(id,'main-'+a.row+'-'+id)+techniqueBlock(info.technique||r.text)+
    '<p class="note">Подход '+(a.set+1)+' из '+r.sets+' · '+r.reps_or_seconds+' повторов / секунд по плану</p>'+
    '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
+   (id==='plank'?'<div class="timed-strength"><p class="clock" id="clock" data-seconds="'+r.reps_or_seconds+'">'+clockText(r.reps_or_seconds)+'</p>'+button(a.timerPaused?'Продолжить таймер':'Пауза','timer')+'</div>':'')+
    '<div class="row session-actions">'+button('Подход выполнен','set','','primary')+button('Ещё','session-more',id)+'</div>';
  }
  if(muscleId&&muscles.exercises[muscleId])body+='<details class="session-muscles"><summary>'+muscleFigures(muscleId,true)+'<span>Какие мышцы работают</span></summary>'+muscleFigures(muscleId)+'</details>';
@@ -204,19 +212,45 @@ function session(){
 function clockText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function timer(){
  const el=$('#clock');if(!el)return;clearInterval(clockId);
- const a=state.active;let seconds=Number(el.dataset.seconds),end=Date.now()+seconds*1000;
- if(a.timerEnd&&a.timerEnd>Date.now())end=a.timerEnd;else if(a.timerEnd)end=Date.now();
- a.timerEnd=end;save();
- const tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));el.textContent=clockText(left);if(!left){clearInterval(clockId);toast('Время истекло')}};
- tick();clockId=setInterval(tick,250);
+ const a=state.active;if(!a)return;
+ if(a.timerEnd){a.timerRemaining=Math.max(1,Math.ceil((a.timerEnd-Date.now())/1000));delete a.timerEnd;a.timerPaused=true}
+ else{a.timerEnd=Date.now()+(a.timerRemaining||Number(el.dataset.seconds))*1000;delete a.timerPaused;delete a.timerRemaining}
+ save();render();
+}
+function timedSeconds(a){
+ if(!a)return 0;
+ if(a.stage==='main'){const r=activeRows(a)[a.row];return r?.exercise_id==='plank'?Number(r.reps_or_seconds)||60:0}
+ const list=a.stage==='warmup'?program.warmup:a.stage==='cooldown'?program.cooldown:a.stage==='calm'?program.calm_programs.find(x=>x.id===a.programId)?.steps:null;
+ const step=list?.[a.step];return step?(typeof step.seconds==='number'?step.seconds:step.seconds?.[a.duration]||60):0;
+}
+function finishTimedStep(){
+ const a=state.active;if(!a?.timerEnd||Date.now()<a.timerEnd)return;
+ if(a.stage==='rest'){finishRestIfDue();return}
+ if(a.stage==='main'&&activeRows(a)[a.row]?.exercise_id==='plank')advanceSet();
+ else next();
+ save();render();toast('Время упражнения истекло');
+}
+function prepareTiming(){
+ const a=state.active;if(!a||a.readyAt||a.timerEnd||a.timerPaused||a.stage==='rest')return;
+ const seconds=timedSeconds(a);if(seconds>0){a.timerEnd=Date.now()+seconds*1000;save()}
 }
 function next(){
- const a=state.active;if(!a)return;delete a.timerEnd;
+ const a=state.active;if(!a)return;delete a.timerEnd;delete a.timerPaused;delete a.timerRemaining;
  if(a.stage==='rest'){a.stage='main';return}
  if(a.stage==='warmup'){a.step++;if(a.step>=program.warmup.length){a.stage='main';a.step=0}return}
  if(a.stage==='cooldown'){a.step++;if(a.step>=Math.min(program.cooldown.length,a.duration==='full'?4:3))complete(false);return}
  if(a.stage==='calm'){a.step++;const p=program.calm_programs.find(x=>x.id===a.programId);if(a.step>=p.steps.length)complete(false);return}
  if(a.stage==='main'&&a.row>=activeRows(a).length){a.stage='cooldown';a.step=0}
+}
+function adjustRest(seconds,add=false){
+ const a=state.active;if(!a||a.stage!=='rest')return;
+ const left=a.timerEnd?Math.max(0,Math.ceil((a.timerEnd-Date.now())/1000)):a.restSeconds;
+ a.restSeconds=Math.max(1,Math.min(900,add?left+seconds:seconds));
+ a.timerEnd=Date.now()+a.restSeconds*1000;
+}
+function finishRestIfDue(){
+ const a=state.active;if(!a||a.stage!=='rest'||!a.timerEnd||Date.now()<a.timerEnd)return false;
+ next();save();render();toast('Отдых завершён');return true;
 }
 function complete(partial){
  const a=state.active;if(!a)return;
@@ -229,11 +263,12 @@ function complete(partial){
 }
 function advanceSet(skip=false){
  const a=state.active;if(!a||a.stage!=='main')return;const rows=activeRows(a),r=rows[a.row];if(!r)return;
+ delete a.timerEnd;delete a.timerPaused;delete a.timerRemaining;
  if(!skip){const w=Number($('#weight')?.value||0);if(!Number.isFinite(w)||w<0||w>200){toast('Проверь вес');return false}a.sets.push({row:a.row,set:a.set,weight:w});a.set++;}else {a.set=r.sets;a.skipped=true;}
  const rest=r.rest_seconds||60;
  if(a.set>=r.sets){a.row++;a.set=0}
  if(a.row>=rows.length){a.stage='cooldown';a.step=0}
- else if(!skip){a.stage='rest';a.restSeconds=rest}
+ else if(!skip){a.stage='rest';a.restSeconds=rest;a.timerEnd=Date.now()+rest*1000}
  return true;
 }
 function calendar(){
@@ -270,12 +305,23 @@ $('#menu-toggle').addEventListener('click',()=>{
 document.addEventListener('click',e=>{if(!e.target.closest('#nav,#menu-toggle'))closeMenu()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 function render(){
+ clearInterval(clockId);
+ if(screen==='session'&&state.active){
+  const a=state.active;
+  if(a.readyAt&&Date.now()>=a.readyAt){delete a.readyAt;save()}
+  if(!a.readyAt)prepareTiming();
+ }
  document.body.classList.toggle('in-session',screen==='session');
  $('#nav').innerHTML=navs.map(([id,n])=>'<button data-nav="'+id+'" class="'+(screen===id?'active':'')+'">'+n+'</button>').join('');
  $('#connection').textContent=!navigator.onLine?'Офлайн':offlineReady?'Готово офлайн':'Локальный профиль';
  const views={home,plans,library,calendar,settings,session};
  main.innerHTML=(views[screen]||home)();
- if(screen==='session'&&state.active?.timerEnd){const el=$('#clock');if(el){const end=state.active.timerEnd;clearInterval(clockId);const tick=()=>{el.textContent=clockText(Math.max(0,Math.ceil((end-Date.now())/1000)));if(Date.now()>=end)clearInterval(clockId)};tick();clockId=setInterval(tick,250)}}
+ if(screen==='session'&&state.active?.readyAt){
+  const end=state.active.readyAt,tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left){clearInterval(clockId);render()}else if($('#ready-count'))$('#ready-count').textContent=left};
+  clockId=setInterval(tick,100);tick();return;
+ }
+ if(screen==='session'&&state.active?.timerPaused&&$('#clock'))$('#clock').textContent=clockText(state.active.timerRemaining||0);
+ if(screen==='session'&&state.active?.timerEnd){const el=$('#clock');if(el){const end=state.active.timerEnd;const tick=()=>{el.textContent=clockText(Math.max(0,Math.ceil((end-Date.now())/1000)));if(Date.now()>=end){clearInterval(clockId);finishTimedStep()}};clockId=setInterval(tick,250);tick()}}
 }
 async function exportBackup(){
  const blob=new Blob([JSON.stringify({format:'training-pwa-backup',version:1,exported:new Date().toISOString(),data:state},null,2)],{type:'application/json'});
@@ -326,6 +372,10 @@ document.addEventListener('click',async e=>{
    case 'start-calm':startCalm(v);changed=true;break;
    case 'resume':screen='session';render();break;
    case 'timer':timer();break;
+   case 'ready-skip':if(state.active){delete state.active.readyAt;changed=true}break;
+   case 'rest-add':adjustRest(20,true);changed=true;break;
+   case 'rest-settings':showModal('<h2>Время отдыха</h2><div class="row">'+[30,60,90,120,180].map(n=>button(n+' с','rest-set',String(n))).join('')+'</div>');break;
+   case 'rest-set':adjustRest(Number(v));$('#modal').close();changed=true;break;
    case 'tech-help':showModal('<p class="eyebrow">ПОДСКАЗКА</p><h2>Техника выполнения</h2><p class="help-text">'+esc(currentTechnique)+'</p>');break;
    case 'session-more':showModal('<h2>Действия с упражнением</h2><div class="row">'+button('Заменить','replace',v)+button('Пропустить упражнение','skip')+'</div>');break;
    case 'session-pose':sessionPose.index=Number(v);render();break;
