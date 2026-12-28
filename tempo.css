@@ -129,8 +129,8 @@ dialog::backdrop{background:#30271e85}
 .quick-refresh #launch-screen{background:#f0ede6e8;display:grid;place-items:center;transition:opacity .16s ease}
 .quick-refresh #launch-screen .launch-photo,.quick-refresh #launch-screen .launch-grain,.quick-refresh #launch-screen .launch-shade,.quick-refresh #launch-screen .launch-copy,.quick-refresh #launch-screen:before{display:none}
 .quick-refresh .refresh-indicator{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#fffcf5;color:#554032;border:1px solid #d2c9b9;border-radius:20px;box-shadow:0 6px 24px #42301b25;font-size:15px;font-weight:650}
-.refresh-indicator img{width:30px;height:30px;border-radius:8px;animation:refresh-pulse .7s ease-in-out infinite alternate}
-@keyframes refresh-pulse{to{transform:scale(.88);opacity:.7}}
+.refresh-indicator img{width:30px;height:30px;border-radius:8px;box-shadow:0 0 15px #d9774880;animation:refresh-pulse .7s ease-in-out infinite alternate}
+@keyframes refresh-pulse{to{transform:scale(.94);box-shadow:0 0 23px #d97748b0}}
 @media(prefers-reduced-motion:reduce){.refresh-indicator img{animation:none}}
 .in-session .workout-focus{touch-action:pan-y}
 .workout-nav{display:flex;align-items:center;gap:6px}
