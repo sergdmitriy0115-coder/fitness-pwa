@@ -5,8 +5,8 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const navs=[['home','Главная'],['plans','Планы'],['library','Библиотека'],['calendar','Календарь'],['settings','Настройки']];
 const letters=['А','Б','В'], keys={'А':'a','Б':'b','В':'v'}, titles={'А':'Грудь и плечи','Б':'Спина и руки','В':'Ноги и верх тела'};
-const cover={'А':'assets/plan-a-desktop.jpg','Б':'assets/plan-covers/09.4/plan-b.jpg','В':'assets/plan-covers/09.4/plan-v.jpg'};
-const calmCover={yoga:'assets/photo-reference/calm-yoga-mat.jpg',shoulders:'assets/plan-covers/09.4/shoulders.jpg',legs:'assets/plan-covers/09.4/legs.jpg'};
+const cover={'А':'assets/tempo/plan-1.jpg','Б':'assets/tempo/plan-2.jpg','В':'assets/tempo/plan-3.jpg'};
+const calmCover={yoga:'assets/tempo/yoga.jpg',shoulders:'assets/tempo/shoulders.jpg',legs:'assets/tempo/legs.jpg'};
 let program,visuals,muscles,db,state,screen='home',duration='30',filter='',groupFilter='',equipmentFilter='',monthOffset=0,selectedPlan=null,frameIndex=0,installEvent=null,clockId=null,offlineReady=false;
 const fresh=()=>({version:1,revision:0,queue:'А',history:[],custom:[],active:null});
 function openDb(){return new Promise((resolve,reject)=>{const r=indexedDB.open('training-pwa-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('state');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('База занята другой вкладкой'));});}
@@ -363,3 +363,26 @@ async function init(){
  }catch(e){main.innerHTML='<h2>Не удалось открыть приложение</h2><p>Проверь доступ к локальному хранилищу и перезагрузи страницу.</p>';console.error(e)}
 }
 init();
+
+function tempoWeek(){
+ const now=new Date(), monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7);
+ const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+ const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ const week=days.map((n,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return {n,d,key:dateKey(d)}});
+ const done=state.history.filter(x=>!x.partial&&week.some(d=>d.key===x.date)).length;
+ return '<div class="tempo-week"><div class="tempo-week-head"><b>Цель на неделю</b><span>'+done+' / 3</span></div><div class="tempo-days">'+
+ week.map(d=>'<button data-nav="calendar" class="'+(d.key===today()?'today ':'')+(state.history.some(x=>x.date===d.key)?'done':'')+'"><small>'+d.n+'</small><b>'+d.d.getDate()+'</b></button>').join('')+'</div></div>';
+}
+function home(){
+ const l=state.queue,active=state.active;
+ const first=Object.keys(program.exercise_texts).filter(id=>visuals.items.some(x=>x.id===id)).slice(0,5);
+ const recommendations=first.map(id=>{const a=art(id);return '<button class="tempo-rec" data-action="exercise" data-value="'+esc(id)+'">'+
+ (a?.frames?.[0]?pic(a.frames[0].src,'',''): '')+'<span><b>'+esc(exName(id))+'</b><small>Техника упражнения</small></span><i>›</i></button>'}).join('');
+ return '<div class="tempo-home"><div class="intro"><p class="eyebrow">ДОМАШНИЕ ТРЕНИРОВКИ</p><h1>Сегодня</h1></div>'+
+ '<button class="tempo-search" data-nav="library"><span aria-hidden="true">⌕</span> Найти упражнение</button>'+tempoWeek()+
+ '<div class="section-head"><h2>Программы</h2>'+button('Все планы','nav','plans','link')+'</div>'+
+ '<div class="tempo-carousel">'+letters.map(x=>'<article class="tempo-program" style="background-image:url('+cover[x]+')"><div><p class="eyebrow">ПЛАН '+x+' · СИЛОВАЯ</p><h3>'+titles[x]+'</h3><p>Дома · '+rowsFor(x,duration).length+' упражнений</p></div><div class="row">'+
+ button(active&&x===l?'Продолжить':'Начать',''+(active&&x===l?'resume':'start'),x,'primary')+button('Подробнее','plan',x,'secondary')+'</div></article>').join('')+'</div>'+
+ section('Размяться или восстановиться','<div class="rail">'+program.calm_programs.map(x=>coverCard(x.name,calmCover[x.id],Math.round(x.duration_seconds/60)+' минут','calm',x.id)).join('')+'</div>')+
+ section('Упражнения','<div class="tempo-recs">'+recommendations+'</div>')+'</div>';
+}

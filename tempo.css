@@ -1,0 +1,57 @@
+:root{color-scheme:light;--bg:#f0ede6;--panel:#fffcf5;--edge:#d2c9b9;--text:#25251f;--muted:#625e54;--accent:#bd4b2c;--deep:#26221c}
+body{background:var(--bg);color:var(--text)}
+header{background:#fffcf5;border-color:var(--edge)}
+.brand{gap:9px;color:var(--text);font-size:21px;letter-spacing:-.05em}
+.tempo-mark{width:32px;height:32px;border-radius:8px}
+.menu-toggle,.secondary,.choice,.help-button{background:#fffcf5;color:var(--text);border-color:var(--edge)}
+.primary{background:var(--accent);border-color:var(--accent);color:white}
+.choice.selected,nav button.active,#nav button.active,.day.done{background:#f3dfd2;color:#75351f;border-color:#c97450}
+.eyebrow,.muted,.note{color:var(--muted)}
+input,select{background:#fffcf5;color:var(--text);border-color:var(--edge)}
+dialog,.card,.day{background:var(--panel);color:var(--text);border-color:var(--edge)}
+dialog::backdrop{background:#30271e85}
+#nav{background:var(--panel);border-color:var(--edge)}
+.tempo-home .intro{margin-bottom:13px}
+.tempo-search{display:flex;align-items:center;gap:12px;width:100%;padding:11px 15px;border:1px solid var(--edge);background:#e5e2d9;border-radius:12px;text-align:left;color:var(--muted);margin-bottom:15px}
+.tempo-search span{font-size:25px;line-height:1}
+.tempo-week{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:15px;margin-bottom:23px}
+.tempo-week-head{display:flex;justify-content:space-between;font-size:17px}.tempo-week-head span{color:var(--accent);font-weight:750}
+.tempo-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.tempo-days button{border:0;background:transparent;border-radius:12px;padding:5px 0;color:var(--muted);min-height:44px}
+.tempo-days small,.tempo-days b{display:block}.tempo-days small{font-size:11px}.tempo-days b{font-size:17px}
+.tempo-days .today{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#f3dfd2}
+.tempo-days .done b:after{content:"";display:inline-block;width:5px;height:5px;background:var(--accent);border-radius:50%;margin-left:2px}
+.tempo-carousel{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(290px,48%);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.tempo-program{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:space-between;min-height:245px;padding:19px;border-radius:16px;overflow:hidden;background:#26221c center/cover no-repeat;color:#fff4e5;scroll-snap-align:start}
+.tempo-program:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#181610ed,#1816109c 43%,#18161020 88%)}
+.tempo-program .eyebrow{color:#ffc19e}.tempo-program h3{font-size:clamp(25px,3vw,37px);letter-spacing:-.055em;line-height:1.04;max-width:70%;margin:4px 0}
+.tempo-program p{font-size:14px}.tempo-program .row{margin:8px 0 0}.tempo-program .secondary{background:#342b24b0;color:#fff4e5;border-color:#b4a08b}
+.tempo-recs{background:var(--panel);border:1px solid var(--edge);border-radius:15px;padding:0 12px}
+.tempo-rec{display:flex;align-items:center;gap:12px;text-align:left;width:100%;border:0;border-bottom:1px solid var(--edge);background:none;padding:10px 0}
+.tempo-rec:last-child{border-bottom:0}.tempo-rec img{width:66px;height:58px;object-fit:contain;background:#151713;border-radius:8px}
+.tempo-rec b,.tempo-rec small{display:block}.tempo-rec small{color:var(--muted);font-size:12px}.tempo-rec i{margin-left:auto;color:var(--accent);font-size:24px;font-style:normal}
+#launch-screen{position:fixed;inset:0;z-index:100;overflow:hidden;background:#21170f;color:#fff4e6;transition:opacity .65s ease;isolation:isolate}
+.launch-photo,.launch-grain,.launch-shade{position:absolute;inset:0}
+.launch-photo{inset:-1%;background:url('./assets/tempo/splash.jpg') center 43%/cover;transform-origin:50% 42%;animation:tempo-drift 5.7s ease-out both}
+.launch-grain{z-index:1;pointer-events:none;opacity:.13;mix-blend-mode:soft-light;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Cfilter%20id%3D%22n%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.87%22%20numOctaves%3D%223%22%20stitchTiles%3D%22stitch%22%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23n%29%22%20opacity%3D%22.8%22%2F%3E%3C%2Fsvg%3E");background-size:180px 180px}
+.launch-shade{z-index:2;background:linear-gradient(to bottom,transparent 23%,#25170c19 39%,#25170c63 55%,#21160db8 71%,#1b120dee 86%,#160f0b 100%)}
+.launch-copy{position:absolute;z-index:3;bottom:max(8%,env(safe-area-inset-bottom));left:9%;right:9%;max-width:440px;margin:auto;text-align:center;animation:tempo-arrive .85s .15s both}
+.launch-brand{display:flex;align-items:center;justify-content:center;gap:10px}.launch-brand img{width:39px;height:39px;border-radius:10px;box-shadow:0 0 20px #f1744844}
+.launch-brand b{font-size:40px;line-height:1;letter-spacing:-.065em}.launch-copy p{font-size:14px;color:#f5d9c1;margin-top:8px}
+.launch-bar{height:4px;border-radius:4px;background:#ffffff35;margin-top:22px;overflow:hidden}.launch-bar i{display:block;width:40%;height:100%;border-radius:4px;background:linear-gradient(90deg,#e16b43,#ffc49d);animation:tempo-load 1.7s ease-in-out infinite}
+.launch-copy small{display:block;color:#e8cbb1;letter-spacing:.1em;margin-top:8px}
+#launch-screen.leaving{opacity:0;pointer-events:none}
+@keyframes tempo-drift{from{transform:scale(1)}to{transform:scale(1.065)}}
+@keyframes tempo-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes tempo-load{from{transform:translateX(-105%)}to{transform:translateX(255%)}}
+@media(max-width:760px){.tempo-carousel{grid-auto-columns:84%}.tempo-program{min-height:215px}.tempo-week{padding:12px}.tempo-home .section-head h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.launch-photo,.launch-copy,.launch-bar i{animation:none!important}.launch-bar i{width:65%}}
+
+.link{color:#874025}.cover-copy,.cover-copy .eyebrow{color:#fff4e5}
+.cover:before{background:linear-gradient(0deg,#21170ff0,#21170f70 48%,transparent 85%)}
+.tempo-program{background-position:65% center}
+@media(min-width:761px){
+ #launch-screen:before{content:"";position:absolute;inset:-30px;background:url('./assets/tempo/splash.jpg') center/cover;filter:blur(24px) brightness(.65)}
+ .launch-photo{background-size:contain;background-repeat:no-repeat;z-index:1}
+ .launch-grain{z-index:2}.launch-shade{z-index:3}.launch-copy{z-index:4}
+}
