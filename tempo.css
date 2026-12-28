@@ -80,3 +80,37 @@ dialog::backdrop{background:#30271e85}
 .session-muscles summary{display:flex;align-items:center;gap:12px;list-style:none}
 .session-muscles summary:after{content:"⌄";margin-left:auto}.session-muscles[open] summary:after{content:"⌃"}
 .muscle-mini{display:inline-flex;gap:3px;flex:none}.muscle-mini .muscle-figure{width:34px}.muscle-mini figcaption{display:none}
+
+/* Workout screen */
+.in-session header{display:none}
+.in-session main{padding:max(12px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.workout-focus{height:auto;min-height:calc(100dvh - 28px);gap:10px;max-width:760px}
+.workout-top{min-height:46px}
+.workout-top .eyebrow{font-size:10px;letter-spacing:.13em;color:var(--accent)}
+.workout-title{font-size:clamp(17px,4vw,23px);font-weight:750;letter-spacing:-.04em;margin:2px 0}
+.end-session{border-radius:24px;padding:8px 14px;background:transparent}
+.workout-progress{height:4px;background:#d9cfc0;border-radius:8px;overflow:hidden;flex:none}
+.workout-progress i{display:block;height:100%;background:linear-gradient(90deg,#c45532,#eb9b64);border-radius:inherit}
+.workout-panel{background:transparent;border:0;box-shadow:none;padding:0;gap:10px;overflow:visible;flex:1}
+.workout-panel .workout-media{order:0;position:relative;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 50% 30%,#44372c,#1b1713 75%);height:clamp(180px,36dvh,370px);flex:none;border:1px solid #574335}
+.workout-media .step-visual,.workout-panel .workout-media .step-visual{margin:0;height:100%;width:100%;border:0;border-radius:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.workout-media .step-visual .frame,.workout-panel .workout-media .step-visual .frame,.workout-media .step-visual svg{width:100%;height:100%;max-height:none;object-fit:contain;flex:1;display:block;background:transparent}
+.workout-media .step-visual figcaption{display:none}
+.workout-panel .workout-media .pose-switch{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:3px;margin:0;padding:3px;border-radius:22px;background:#211911db}
+.workout-panel .pose-switch button{min-height:30px;padding:4px 12px;border:0;border-radius:18px;background:transparent;color:#ffe9d6;font-size:12px;white-space:nowrap}
+.workout-panel .pose-switch button.selected{background:#f4dfca;color:#482718}
+.workout-panel> .eyebrow{order:1;color:var(--accent);font-size:11px;letter-spacing:.12em;margin-top:3px}
+.workout-panel>h2{order:2;font-size:clamp(23px,6vw,36px);line-height:1.12;letter-spacing:-.045em;margin:0}
+.workout-panel>.note{order:3;font-size:15px;color:var(--muted);padding:0}
+.workout-panel .technique-block{order:4;background:#e8dfd1;border:1px solid #d6c6b3;border-radius:14px;padding:10px 12px}
+.workout-panel .technique-block h3{font-size:14px;color:#82391f}
+.workout-panel .technique-block p{font-size:15px;line-height:1.35}
+.workout-panel>label{order:5;background:var(--panel);border:1px solid var(--edge);padding:6px 12px;border-radius:12px}
+.workout-panel .session-muscles{order:8;margin:0;padding:6px 0}
+.workout-panel .clock{order:5;text-align:center;font-size:clamp(42px,10vw,76px);margin:0;font-weight:780}
+.workout-panel>.row{order:7;margin:4px 0 0;display:flex;gap:8px}
+.workout-panel>.row button{min-height:48px;border-radius:14px;flex:1;font-size:15px}
+.workout-panel .primary{box-shadow:0 3px 0 #87381f}
+.workout-panel .help-button{color:var(--text);background:var(--panel)}
+@media(min-width:761px){.in-session main{padding:24px}.workout-panel .workout-media{height:clamp(250px,43vh,430px)}}
+@media(max-height:600px){.workout-panel .workout-media{height:clamp(120px,28dvh,190px)}}

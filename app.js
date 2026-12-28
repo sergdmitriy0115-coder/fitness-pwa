@@ -148,7 +148,12 @@ function stepDiagram(id){
  '<circle cx="'+p[0][0]+'" cy="'+p[0][1]+'" r="13" fill="#e1e9ef"/>'+cue+'</svg><figcaption>Схема положения</figcaption></figure>';
 }
 function sessionVisual(id,key){
- const frames=art(id)?.frames||[];
+ const content=sessionVisualContent(id,key);
+ return content?'<div class="workout-media">'+content+'</div>':'';
+}
+function sessionVisualContent(id,key){
+ const warmupArt={walk:'calm.shoulders.01','shoulder-circles':'calm.shoulders.02'};
+ const frames=art(warmupArt[id]||id)?.frames||[];
  if(!frames.length)return stepDiagram(id);
  if(sessionPose.key!==key){sessionPose={key,index:0}}
  const index=Math.min(sessionPose.index,frames.length-1);
@@ -190,8 +195,11 @@ function session(){
    '<div class="row session-actions">'+button('Подход выполнен','set','','primary')+button('Ещё','session-more',id)+'</div>';
  }
  if(muscleId&&muscles.exercises[muscleId])body+='<details class="session-muscles"><summary>'+muscleFigures(muscleId,true)+'<span>Какие мышцы работают</span></summary>'+muscleFigures(muscleId)+'</details>';
- return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div>'+
- button('Завершить','finish-partial','','secondary end-session')+'</div><article class="card workout-panel">'+body+'</article></div>';
+ const count=a.stage==='warmup'?program.warmup.length:a.stage==='cooldown'?program.cooldown.length:a.stage==='calm'?(calm?.steps.length||1):activeRows(a).length;
+ const position=a.stage==='main'||a.stage==='rest'?(a.row||0):(a.step||0);
+ const progress=Math.min(100,Math.max(0,(position+1)/Math.max(1,count)*100));
+ return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ТЕКУЩЕЕ ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div>'+
+ button('Завершить','finish-partial','','secondary end-session')+'</div><div class="workout-progress" role="progressbar" aria-label="Прогресс текущей части" aria-valuenow="'+Math.round(progress)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+progress+'%"></i></div><article class="card workout-panel">'+body+'</article></div>';
 }
 function clockText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function timer(){
