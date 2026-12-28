@@ -88,7 +88,7 @@ function exerciseModal(id,index=0){
  (frames[index]?pic(frames[index].src,'frame',entry.name):'')+
  '<div class="row">'+frames.map((f,i)=>button(frames.length===1?'Удержание':i===0?'Начало':'Конец','frame',id+'|'+i,'choice '+(i===index?'selected':''))).join('')+'</div>'+
  '<p>'+esc(info.technique||info.text||'Сверь положение с описанием комплекса.')+'</p>'+
- (groups?'<h3>Группы мышц</h3>'+mapHtml([...groups.primary,...groups.supporting])+button('Вид сзади','map-back',id):'')+
+ (groups?muscleFigures(id):'<p class="note">Зоны для этого упражнения пока не указаны.</p>')+
  '<p class="note">Иллюстрация предварительная. Проверь технику и опоры перед выполнением.</p>');
 }
 function planModal(l){
@@ -167,13 +167,13 @@ function techniqueBlock(text){
 function session(){
  const a=state.active;if(!a)return heading('ЗАНЯТИЕ','Нет активного занятия')+button('На главную','nav','home');
  const calm=program.calm_programs.find(x=>x.id===a.programId);
- let body='',title=a.kind==='calm'?calm?.name:a.kind==='custom'?'Свой план':a.letter+' · '+titles[a.letter];
+ let muscleId=null,body='',title=a.kind==='calm'?calm?.name:a.kind==='custom'?'Свой план':a.letter+' · '+titles[a.letter];
  if(a.stage==='warmup'||a.stage==='cooldown'||a.stage==='calm'){
   const list=a.stage==='warmup'?program.warmup:a.stage==='cooldown'?program.cooldown:calm?.steps||[];
   const step=list[a.step];
   if(!step)return heading('ЗАНЯТИЕ',title||'Занятие')+button('Завершить','finish');
   const seconds=typeof step.seconds==='number'?step.seconds:step.seconds?.[a.duration]||60;
-  const id=step.id==='rehearsal'?activeRows(a)[0]?.exercise_id:step.id;
+  const id=step.id==='rehearsal'?activeRows(a)[0]?.exercise_id:step.id; muscleId=id;
   body='<p class="eyebrow">'+(a.stage==='warmup'?'РАЗМИНКА':a.stage==='cooldown'?'ЗАВЕРШЕНИЕ':'КОМПЛЕКС')+' · '+(a.step+1)+' / '+list.length+'</p><h2>'+esc(step.name)+'</h2>'+
    sessionVisual(id,a.stage+'-'+a.step)+techniqueBlock(techniqueText(step,a))+
    '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button('Запустить таймер','timer')+button('Следующий шаг','next','','primary')+'</div>';
@@ -182,13 +182,14 @@ function session(){
   '<div class="row">'+button('Запустить таймер','timer')+button('Продолжить','next','','primary')+'</div>';
  }else if(a.stage==='main'){
   const rows=activeRows(a),r=rows[a.row];if(!r)return heading('ЗАНЯТИЕ','Основная часть завершена')+button('Продолжить','next','','primary');
-  const id=r.exercise_id,info=program.exercise_texts[id]||{};
+  const id=r.exercise_id,info=program.exercise_texts[id]||{}; muscleId=id;
   body='<p class="eyebrow">ОСНОВНАЯ ЧАСТЬ · '+(a.row+1)+' / '+rows.length+'</p><h2>'+esc(a.overrides?.[a.row]?.name||exName(id))+'</h2>'+
    sessionVisual(id,'main-'+a.row+'-'+id)+techniqueBlock(info.technique||r.text)+
    '<p class="note">Подход '+(a.set+1)+' из '+r.sets+' · '+r.reps_or_seconds+' повторов / секунд по плану</p>'+
    '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
    '<div class="row session-actions">'+button('Подход выполнен','set','','primary')+button('Ещё','session-more',id)+'</div>';
  }
+ if(muscleId&&muscles.exercises[muscleId])body+='<details class="session-muscles"><summary>'+muscleFigures(muscleId,true)+'<span>Какие мышцы работают</span></summary>'+muscleFigures(muscleId)+'</details>';
  return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div>'+
  button('Завершить','finish-partial','','secondary end-session')+'</div><article class="card workout-panel">'+body+'</article></div>';
 }
@@ -405,4 +406,46 @@ function home(){
  button(active&&x===l?'Продолжить':'Начать',''+(active&&x===l?'resume':'start'),x,'primary')+button('Подробнее','plan',x,'secondary')+'</div></article>').join('')+'</div>'+
  section('Размяться или восстановиться','<div class="rail">'+program.calm_programs.map(x=>coverCard(x.name,calmCover[x.id],Math.round(x.duration_seconds/60)+' минут','calm',x.id)).join('')+'</div>')+
  section('Упражнения','<div class="tempo-recs">'+recommendations+'</div>')+'</div>';
+}
+
+// Anatomical illustration overlays use the same coordinates as the two portraits.
+const figurePaths={
+ front:{
+  chest:"M245 187 Q277 176 322 194 L322 264 Q281 278 246 254 Q230 233 245 187Z",
+  "front-delts":"M185 200 Q202 179 242 187 Q231 209 242 250 Q213 273 184 253 Q173 230 185 200Z",
+  "lateral-delts":"M179 202 Q193 187 207 190 Q194 213 202 250 Q180 266 171 247 Q165 226 179 202Z",
+  biceps:"M185 260 Q211 252 228 269 Q226 302 205 341 Q189 354 176 339 Q172 311 185 260Z",
+  forearms:"M175 330 Q191 343 203 339 Q191 383 159 436 L143 429 Q152 382 175 330Z",
+  abs:"M278 265 Q302 271 324 267 L324 397 Q296 401 278 384 Q268 330 278 265Z",
+  obliques:"M245 262 Q264 268 279 274 Q269 330 278 385 L259 403 Q240 368 239 327Z",
+  quads:"M234 516 Q270 527 311 517 Q312 575 294 638 Q278 660 253 648 Q232 616 230 573Z",
+  calves:"M251 697 Q274 708 294 692 Q293 743 277 807 L264 864 Q247 842 244 796 Q237 745 251 697Z"
+ },
+ back:{
+  "rear-delts":"M180 199 Q203 180 239 188 L242 248 Q221 267 190 259 Q172 235 180 199Z",
+  "upper-back":"M280 151 L325 142 L325 318 Q297 302 272 271 L233 207 Q250 172 280 151Z",
+  lats:"M232 252 Q253 264 274 278 L300 317 L280 385 Q251 374 232 340 Q222 297 232 252Z",
+  triceps:"M185 256 Q211 253 227 269 Q219 305 198 343 Q179 355 167 335 Q168 301 185 256Z",
+  forearms:"M167 330 Q184 345 198 338 Q186 385 153 437 L138 427 Q144 381 167 330Z",
+  "lower-back":"M280 310 L325 319 L325 411 Q292 413 266 401 Q268 353 280 310Z",
+  glutes:"M253 412 Q290 404 324 420 L324 510 Q291 528 255 506 Q239 475 253 412Z",
+  hamstrings:"M230 517 Q269 531 312 518 Q310 576 290 639 Q274 663 252 650 Q230 618 225 575Z",
+  calves:"M246 696 Q269 708 290 691 Q294 744 275 810 L261 866 Q243 840 238 793 Q233 743 246 696Z"
+ }
+};
+function muscleFigures(id,compact=false){
+ const g=muscles.exercises[id];if(!g)return '';
+ const primary=g.primary||[],support=g.supporting||[],rest=g.kind==='rest';
+ const labels=primary.map(k=>muscles.groups[k]?.name||k).join(' · ');
+ const face=side=>{
+  const paths=figurePaths[side];
+  const draw=(ids,cls)=>ids.filter(k=>paths[k]).map(k=>'<g class="'+cls+'"><path d="'+paths[k]+'"/><path d="'+paths[k]+'" transform="translate(650 0) scale(-1 1)"/></g>').join('');
+  return '<figure class="muscle-figure"><div class="muscle-portrait"><img src="./assets/tempo/body-'+side+'.jpg" alt=""><svg viewBox="0 0 650 1024" aria-hidden="true">'+draw(support,'muscle-support')+draw(primary,'muscle-primary')+'</svg></div><figcaption>'+(side==='front'?'Спереди':'Сзади')+'</figcaption></figure>';
+ };
+ if(compact)return '<span class="muscle-mini">'+face('front')+face('back')+'</span>';
+ return '<section class="muscle-figures"><h3>'+(g.kind?'Зоны внимания':'Рабочие мышцы')+'</h3><div class="muscle-pair">'+face('front')+face('back')+'</div>'+
+ (rest?'<p class="note">Отдых и дыхание без выделенной нагрузки.</p>':
+ '<p class="muscle-legend"><i></i>'+(g.kind?'Основные зоны движения или растяжки':'Основная нагрузка')+'</p>'+
+ (support.length?'<p class="muscle-legend secondary-legend"><i></i>Дополнительные зоны</p>':'')+
+ '<p class="note">'+esc(labels)+'. Подсветка ориентировочная.</p>')+'</section>';
 }
