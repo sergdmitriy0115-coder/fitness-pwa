@@ -111,16 +111,36 @@ function activeRows(a){
 }
 function startStrength(l,customId=null){
  if(state.active){screen='session';$('#modal').close();render();toast('Продолжено незавершённое занятие');return}
+ stepHistory=[];
  const custom=state.custom.find(x=>x.id===customId);
  state.active={id:uid(),kind:custom?'custom':'strength',letter:l||state.queue,customId,rows:custom?.rows||null,duration,stage:custom?'main':'warmup',step:0,row:0,set:0,sets:[],started:Date.now(),readyAt:Date.now()+3000};
  screen='session';$('#modal').close();render();
 }
 function startCalm(id){
  if(state.active){screen='session';$('#modal').close();render();toast('Продолжено незавершённое занятие');return}
+ stepHistory=[];
  state.active={id:uid(),kind:'calm',programId:id,stage:'calm',step:0,started:Date.now(),sets:[],readyAt:Date.now()+3000};
  screen='session';$('#modal').close();render();
 }
 let sessionPose = {key:'', index:0};
+let stepHistory=[];
+function rememberStep(){
+ const a=state.active;if(!a)return;
+ const copy=structuredClone(a);
+ if(copy.timerEnd){
+  const left=Math.ceil((copy.timerEnd-Date.now())/1000);
+  copy.timerRemaining=left>1?left:(copy.stage==='rest'?copy.restSeconds:timedSeconds(copy))||30;
+  delete copy.timerEnd;copy.timerPaused=true;
+ }
+ delete copy.readyAt;
+ stepHistory.push(copy);if(stepHistory.length>100)stepHistory.shift();
+}
+function previousStep(){
+ if(screen!=='session'||!state.active||!stepHistory.length)return false;
+ const previous=stepHistory.pop();
+ if(previous.timerPaused&&previous.timerRemaining){previous.timerEnd=Date.now()+previous.timerRemaining*1000;delete previous.timerPaused;delete previous.timerRemaining}
+ state.active=previous;save();render();toast('Предыдущий шаг');return true;
+}
 function techniqueText(step,a){
  return step.technique||step.text||step.text_by_duration?.[a.duration]||
   step.text_by_letter_and_duration?.[a.letter]?.[a.duration]||'';
@@ -206,8 +226,8 @@ function session(){
  const count=a.stage==='warmup'?program.warmup.length:a.stage==='cooldown'?program.cooldown.length:a.stage==='calm'?(calm?.steps.length||1):activeRows(a).length;
  const position=a.stage==='main'||a.stage==='rest'?(a.row||0):(a.step||0);
  const progress=Math.min(100,Math.max(0,(position+1)/Math.max(1,count)*100));
- return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ТЕКУЩЕЕ ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div>'+
- button('Завершить','finish-partial','','secondary end-session')+'</div><div class="workout-progress" role="progressbar" aria-label="Прогресс текущей части" aria-valuenow="'+Math.round(progress)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+progress+'%"></i></div><article class="card workout-panel">'+body+'</article></div>';
+ return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ТЕКУЩЕЕ ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div><div class="workout-nav">'+
+ (stepHistory.length?button('←','previous','','secondary end-session'):'')+button('Завершить','finish-partial','','secondary end-session')+'</div></div><div class="workout-progress" role="progressbar" aria-label="Прогресс текущей части" aria-valuenow="'+Math.round(progress)+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+progress+'%"></i></div><article class="card workout-panel">'+body+'</article></div>';
 }
 function clockText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function timer(){
@@ -235,7 +255,7 @@ function prepareTiming(){
  const seconds=timedSeconds(a);if(seconds>0){a.timerEnd=Date.now()+seconds*1000;save()}
 }
 function next(){
- const a=state.active;if(!a)return;delete a.timerEnd;delete a.timerPaused;delete a.timerRemaining;
+ const a=state.active;if(!a)return;rememberStep();delete a.timerEnd;delete a.timerPaused;delete a.timerRemaining;
  if(a.stage==='rest'){a.stage='main';return}
  if(a.stage==='warmup'){a.step++;if(a.step>=program.warmup.length){a.stage='main';a.step=0}return}
  if(a.stage==='cooldown'){a.step++;if(a.step>=Math.min(program.cooldown.length,a.duration==='full'?4:3))complete(false);return}
@@ -263,6 +283,8 @@ function complete(partial){
 }
 function advanceSet(skip=false){
  const a=state.active;if(!a||a.stage!=='main')return;const rows=activeRows(a),r=rows[a.row];if(!r)return;
+ if(!skip){const w=Number($('#weight')?.value||0);if(!Number.isFinite(w)||w<0||w>200){toast('Проверь вес');return false}}
+ rememberStep();
  delete a.timerEnd;delete a.timerPaused;delete a.timerRemaining;
  if(!skip){const w=Number($('#weight')?.value||0);if(!Number.isFinite(w)||w<0||w>200){toast('Проверь вес');return false}a.sets.push({row:a.row,set:a.set,weight:w});a.set++;}else {a.set=r.sets;a.skipped=true;}
  const rest=r.rest_seconds||60;
@@ -373,6 +395,7 @@ document.addEventListener('click',async e=>{
    case 'resume':screen='session';render();break;
    case 'timer':timer();break;
    case 'ready-skip':if(state.active){delete state.active.readyAt;changed=true}break;
+   case 'previous':previousStep();break;
    case 'rest-add':adjustRest(20,true);changed=true;break;
    case 'rest-settings':showModal('<h2>Время отдыха</h2><div class="row">'+[30,60,90,120,180].map(n=>button(n+' с','rest-set',String(n))).join('')+'</div>');break;
    case 'rest-set':adjustRest(Number(v));$('#modal').close();changed=true;break;
@@ -411,6 +434,16 @@ document.addEventListener('click',async e=>{
  finally{busy=false}
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){const pos=e.target.selectionStart;filter=e.target.value;main.innerHTML=library();const input=$('#search');input.focus();input.setSelectionRange(pos,pos)}});
+let swipeStart=null;
+document.addEventListener('touchstart',e=>{
+ if(screen!=='session'||$('#modal').open||e.touches.length!==1||e.target.closest('input,select,textarea,button,summary')){swipeStart=null;return}
+ const t=e.touches[0];swipeStart={x:t.clientX,y:t.clientY};
+},{passive:true});
+document.addEventListener('touchend',e=>{
+ if(!swipeStart)return;const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;
+ if(dx< -70&&Math.abs(dx)>Math.abs(dy)*1.6&&!$('#modal').open)previousStep();
+},{passive:true});
+document.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
 window.addEventListener('online',()=>{$('#connection').textContent='Локальный профиль'});
 window.addEventListener('offline',()=>{$('#connection').textContent='Офлайн'});
