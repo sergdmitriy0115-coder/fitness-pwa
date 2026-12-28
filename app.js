@@ -119,6 +119,45 @@ function startCalm(id){
  state.active={id:uid(),kind:'calm',programId:id,stage:'calm',step:0,started:Date.now(),sets:[]};
  screen='session';$('#modal').close();render();
 }
+let sessionPose = {key:'', index:0};
+function techniqueText(step,a){
+ return step.technique||step.text||step.text_by_duration?.[a.duration]||
+  step.text_by_letter_and_duration?.[a.letter]?.[a.duration]||'';
+}
+// Static schematic for warm-up and cooldown steps without a matching illustration.
+function stepDiagram(id){
+ const poses={
+  walk:[[112,38],[111,62],[109,111],[90,88],[74,101],[130,86],[141,67],[91,144],[72,170],[132,137],[151,158]],
+  'shoulder-circles':[[112,38],[112,62],[112,111],[87,78],[89,95],[137,78],[135,95],[98,143],[94,173],[126,143],[130,173]],
+  'standing-turns':[[112,38],[112,62],[112,111],[88,81],[104,87],[137,81],[120,87],[98,143],[94,173],[126,143],[130,173]],
+  'bodyweight-squat':[[119,49],[111,69],[94,108],[132,82],[153,82],[129,76],[150,76],[127,117],[127,172],[110,119],[111,171]],
+  'hip-hinge':[[151,47],[136,65],[94,100],[139,91],[140,116],[130,91],[132,116],[103,139],[101,173],[116,140],[119,173]],
+  'chest-wall':[[106,38],[106,62],[106,111],[137,70],[163,70],[91,83],[95,101],[96,143],[91,173],[119,143],[125,173]],
+  'calf-wall':[[128,39],[124,62],[104,110],[148,72],[166,68],[145,79],[166,74],[126,137],[137,173],[84,141],[65,173]],
+  'quad-wall':[[116,38],[116,62],[116,111],[139,72],[164,69],[94,85],[91,126],[111,144],[110,173],[128,140],[105,153]]
+ };
+ const p=poses[id];if(!p)return '';
+ const line=(a,b,w)=>'<path d="M'+p[a].join(' ')+' L'+p[b].join(' ')+'" stroke="#e1e9ef" stroke-width="'+w+'" stroke-linecap="round"/>';
+ const wall=id.endsWith('-wall')?'<path d="M173 20 V177" stroke="#718494" stroke-width="4"/>':'';
+ const cue=id==='shoulder-circles'?'<path d="M79 69 a13 13 0 1 1 5 20 M145 69 a13 13 0 1 1 5 20" fill="none" stroke="#ee5964" stroke-width="3"/>':
+ id==='standing-turns'?'<path d="M78 56 Q112 40 148 56" fill="none" stroke="#ee5964" stroke-width="3"/>':'';
+ return '<figure class="step-visual"><svg viewBox="0 0 220 190" role="img" aria-label="Схема положения">'+wall+
+ '<path d="M45 178 H180" stroke="#536575" stroke-width="2"/>'+
+ [[1,2,18],[1,3,10],[3,4,9],[1,5,10],[5,6,9],[2,7,13],[7,8,11],[2,9,13],[9,10,11]].map(x=>line(...x)).join('')+
+ '<circle cx="'+p[0][0]+'" cy="'+p[0][1]+'" r="13" fill="#e1e9ef"/>'+cue+'</svg><figcaption>Схема положения</figcaption></figure>';
+}
+function sessionVisual(id,key){
+ const frames=art(id)?.frames||[];
+ if(!frames.length)return stepDiagram(id);
+ if(sessionPose.key!==key){sessionPose={key,index:0}}
+ const index=Math.min(sessionPose.index,frames.length-1);
+ return '<figure class="step-visual">'+pic(frames[index].src,'frame','Положение упражнения')+
+ '<figcaption>Техника движения</figcaption></figure>'+
+ (frames.length>1?'<div class="row pose-switch">'+frames.map((f,i)=>button(i===0?'Начало':i===1?'Конец':'Кадр '+(i+1),'session-pose',String(i),'choice '+(i===index?'selected':''))).join('')+'</div>':'');
+}
+function techniqueBlock(text){
+ return '<section class="technique-block"><h3>Техника выполнения</h3><p>'+esc(text||'Следуй описанию упражнения в библиотеке.')+'</p></section>';
+}
 function session(){
  const a=state.active;if(!a)return heading('ЗАНЯТИЕ','Нет активного занятия')+button('На главную','nav','home');
  const calm=program.calm_programs.find(x=>x.id===a.programId);
@@ -128,20 +167,21 @@ function session(){
   const step=list[a.step];
   if(!step)return heading('ЗАНЯТИЕ',title||'Занятие')+button('Завершить','finish');
   const seconds=typeof step.seconds==='number'?step.seconds:step.seconds?.[a.duration]||60;
-  body='<p class="eyebrow">'+(a.stage==='warmup'?'РАЗМИНКА':a.stage==='cooldown'?'ЗАВЕРШЕНИЕ':'КОМПЛЕКС')+' · '+(a.step+1)+' / '+list.length+'</p><h2>'+esc(step.name)+'</h2><p>'+esc(step.text||'')+'</p>'+
- '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button('Запустить таймер','timer')+button('Следующий шаг','next','','primary')+'</div>'+
- (art(step.id)?.frames[0]?pic(art(step.id).frames[0].src,'frame',step.name):'');
+  const id=step.id==='rehearsal'?activeRows(a)[0]?.exercise_id:step.id;
+  body='<p class="eyebrow">'+(a.stage==='warmup'?'РАЗМИНКА':a.stage==='cooldown'?'ЗАВЕРШЕНИЕ':'КОМПЛЕКС')+' · '+(a.step+1)+' / '+list.length+'</p><h2>'+esc(step.name)+'</h2>'+
+   sessionVisual(id,a.stage+'-'+a.step)+techniqueBlock(techniqueText(step,a))+
+   '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button('Запустить таймер','timer')+button('Следующий шаг','next','','primary')+'</div>';
  }else if(a.stage==='rest'){
   body='<p class="eyebrow">ОТДЫХ</p><h2>Восстанови дыхание</h2><p class="clock" id="clock" data-seconds="'+a.restSeconds+'">'+clockText(a.restSeconds)+'</p>'+
   '<div class="row">'+button('Запустить таймер','timer')+button('Продолжить','next','','primary')+'</div>';
  }else if(a.stage==='main'){
   const rows=activeRows(a),r=rows[a.row];if(!r)return heading('ЗАНЯТИЕ','Основная часть завершена')+button('Продолжить','next','','primary');
-  const id=r.exercise_id,entry=art(id),info=program.exercise_texts[id]||{};
+  const id=r.exercise_id,info=program.exercise_texts[id]||{};
   body='<p class="eyebrow">ОСНОВНАЯ ЧАСТЬ · '+(a.row+1)+' / '+rows.length+'</p><h2>'+esc(a.overrides?.[a.row]?.name||exName(id))+'</h2>'+
- (entry?.frames[0]?pic(entry.frames[0].src,'frame',exName(id)):'')+'<p>'+esc(info.technique||r.text||'')+'</p>'+
- '<p class="note">Подход '+(a.set+1)+' из '+r.sets+' · '+r.reps_or_seconds+' повторов / секунд по плану</p>'+
- '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
- '<div class="row">'+button('Подход выполнен','set','','primary')+button('Заменить','replace',id)+button('Пропустить упражнение','skip')+'</div>';
+   sessionVisual(id,'main-'+a.row+'-'+id)+techniqueBlock(info.technique||r.text)+
+   '<p class="note">Подход '+(a.set+1)+' из '+r.sets+' · '+r.reps_or_seconds+' повторов / секунд по плану</p>'+
+   '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
+   '<div class="row">'+button('Подход выполнен','set','','primary')+button('Заменить','replace',id)+button('Пропустить упражнение','skip')+'</div>';
  }
  return '<div class="focus">'+heading('ТЕКУЩЕЕ ЗАНЯТИЕ',title||'Тренировка')+'<article class="card">'+body+'</article><div class="row">'+button('На главную','nav','home')+button('Завершить досрочно','finish-partial')+'</div></div>';
 }
@@ -254,6 +294,7 @@ document.addEventListener('click',async e=>{
    case 'start-calm':startCalm(v);changed=true;break;
    case 'resume':screen='session';render();break;
    case 'timer':timer();break;
+   case 'session-pose':sessionPose.index=Number(v);render();break;
    case 'next':next();changed=true;break;
    case 'set':if(advanceSet()!==false)changed=true;break;
    case 'skip':if(confirm('Пропустить оставшиеся подходы упражнения?')){advanceSet(true);changed=true}break;
