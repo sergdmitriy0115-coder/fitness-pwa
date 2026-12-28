@@ -204,10 +204,13 @@ function session(){
    sessionVisual(id,a.stage+'-'+a.step)+techniqueBlock(techniqueText(step,a))+
    '<p class="clock" id="clock" data-seconds="'+seconds+'">'+clockText(seconds)+'</p><div class="row">'+button(a.timerPaused?'Продолжить таймер':'Пауза','timer')+button('Следующий шаг','next','','primary')+'</div>';
  }else if(a.stage==='rest'){
-  const rows=activeRows(a),r=rows[a.row],id=r?.exercise_id;
+  const rows=activeRows(a),r=rows[a.row],stage=a.restNextStage||'main';
+  const list=stage==='warmup'?program.warmup:stage==='cooldown'?program.cooldown:stage==='calm'?calm?.steps:null;
+  const step=list?.[a.step],id=step?(step.id==='rehearsal'?rows[0]?.exercise_id:step.id):r?.exercise_id;
+  const nextName=step?.name||(id?exName(id):'Следующий шаг'),number=step?(a.step+1):(a.row+1),total=list?.length||rows.length;
   const remaining=a.timerEnd?Math.max(0,Math.ceil((a.timerEnd-Date.now())/1000)):a.restSeconds;
   body=(id?sessionVisual(id,'rest-'+a.row+'-'+a.set):'')+
-   '<p class="eyebrow">ДАЛЕЕ · '+(a.row+1)+' / '+rows.length+'</p><h2>'+esc(id?exName(id):'Следующий шаг')+'</h2>'+
+   '<p class="eyebrow">ДАЛЕЕ · '+number+' / '+total+'</p><h2>'+esc(nextName)+'</h2>'+
    '<div class="rest-countdown"><p class="eyebrow">ОТДЫХ</p><p class="clock" id="clock" data-seconds="'+remaining+'" aria-label="Осталось времени">'+clockText(remaining)+'</p>'+
    button('Изменить время отдыха','rest-settings','','rest-adjust')+'</div>'+
    '<div class="row rest-actions">'+button('+20 с','rest-add')+button('Пропустить','next','','primary')+'</div>';
@@ -256,11 +259,18 @@ function prepareTiming(){
 }
 function next(){
  const a=state.active;if(!a)return;rememberStep();delete a.timerEnd;delete a.timerPaused;delete a.timerRemaining;
- if(a.stage==='rest'){a.stage='main';return}
+ if(a.stage==='rest'){a.stage=a.restNextStage||'main';delete a.restNextStage;return}
  if(a.stage==='warmup'){a.step++;if(a.step>=program.warmup.length){a.stage='main';a.step=0}return}
  if(a.stage==='cooldown'){a.step++;if(a.step>=Math.min(program.cooldown.length,a.duration==='full'?4:3))complete(false);return}
  if(a.stage==='calm'){a.step++;const p=program.calm_programs.find(x=>x.id===a.programId);if(a.step>=p.steps.length)complete(false);return}
  if(a.stage==='main'&&a.row>=activeRows(a).length){a.stage='cooldown';a.step=0}
+}
+function nextWithRest(){
+ const a=state.active;if(!a)return;
+ const previousStage=a.stage;
+ next();
+ if(state.active!==a||previousStage==='rest'||!['warmup','calm','cooldown'].includes(previousStage))return;
+ a.restNextStage=a.stage;a.stage='rest';a.restSeconds=30;a.timerEnd=Date.now()+30000;
 }
 function adjustRest(seconds,add=false){
  const a=state.active;if(!a||a.stage!=='rest')return;
@@ -402,7 +412,7 @@ document.addEventListener('click',async e=>{
    case 'tech-help':showModal('<p class="eyebrow">ПОДСКАЗКА</p><h2>Техника выполнения</h2><p class="help-text">'+esc(currentTechnique)+'</p>');break;
    case 'session-more':showModal('<h2>Действия с упражнением</h2><div class="row">'+button('Заменить','replace',v)+button('Пропустить упражнение','skip')+'</div>');break;
    case 'session-pose':sessionPose.index=Number(v);render();break;
-   case 'next':next();changed=true;break;
+   case 'next':nextWithRest();changed=true;break;
    case 'set':if(advanceSet()!==false)changed=true;break;
    case 'skip':if($('#modal').open)$('#modal').close();if(confirm('Пропустить оставшиеся подходы упражнения?')){advanceSet(true);changed=true}break;
    case 'finish-partial':if(confirm('Завершить занятие досрочно и сохранить его как частичное?')){complete(true);changed=true}break;
