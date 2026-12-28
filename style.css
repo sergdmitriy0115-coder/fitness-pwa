@@ -18,3 +18,76 @@ dialog{border:1px solid var(--edge);border-radius:18px;background:var(--panel);c
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
 .step-visual{margin:14px 0;background:#080b0f;border:1px solid var(--edge);border-radius:14px;overflow:hidden;text-align:center}.step-visual .frame{display:block;width:100%;height:min(38vh,330px);object-fit:contain}.step-visual svg{display:block;width:100%;height:min(34vh,280px)}.step-visual figcaption{font-size:12px;color:var(--muted);padding:5px 10px 9px}.technique-block{margin:16px 0;padding:14px 16px;border-left:3px solid var(--accent);border-radius:8px;background:#202d38}.technique-block h3{font-size:16px;margin-bottom:6px}.technique-block p{margin:0;line-height:1.55}.pose-switch{margin:8px 0 14px}
+
+/* App navigation and compact workout view */
+header{height:60px;padding:0 16px;z-index:10}
+.header-actions{display:flex;align-items:center;gap:12px}
+.menu-toggle{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid var(--edge);border-radius:12px;background:#263542;font-size:23px;line-height:1}
+.layout{display:block;max-width:1450px}
+main{max-width:1450px;margin:auto;padding:20px 24px 36px}
+#nav{position:fixed;top:66px;right:12px;bottom:auto;left:auto;width:min(280px,calc(100vw - 24px));height:auto;z-index:11;padding:8px;display:flex;flex-direction:column;gap:3px;background:#202d38;border:1px solid var(--edge);border-radius:16px;box-shadow:0 12px 35px #0008}
+#nav[hidden]{display:none}
+#nav button{font-size:16px;text-align:left;min-height:44px;padding:10px 14px;flex:none}
+#nav button.active{box-shadow:inset 3px 0 var(--accent)}
+.in-session main{padding:10px 16px max(10px,env(safe-area-inset-bottom))}
+.workout-focus{height:calc(100vh - 82px);height:calc(100dvh - 82px - env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;min-height:0}
+.workout-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.workout-top .eyebrow{margin:0;font-size:10px}.workout-title{font-size:16px;font-weight:700;line-height:1.2}
+.end-session{font-size:14px;padding:8px 12px;min-height:40px}
+.workout-panel{display:flex;flex-direction:column;gap:7px;flex:1;min-height:0;overflow:auto;padding:14px}
+.workout-panel h2{font-size:clamp(21px,4.8vw,30px);flex:none}
+.workout-panel .eyebrow,.workout-panel .note{margin:0;flex:none}
+.workout-panel .step-visual{margin:0;flex:1 1 100px;min-height:80px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.workout-panel .step-visual .frame,.workout-panel .step-visual svg{width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;flex:1 1 0}
+.workout-panel .step-visual figcaption{padding:2px 6px;font-size:11px;flex:none}
+.workout-panel .technique-block{margin:0;padding:8px 10px;flex:none}
+.workout-panel .technique-block h3{font-size:15px;margin-bottom:3px}
+.workout-panel .technique-block p{font-size:15px;line-height:1.35}
+.tech-preview{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tech-details summary{cursor:pointer;color:#ff9da4;font-size:14px;min-height:26px}
+.tech-details p{padding:5px 0}
+.workout-panel .row{margin:0;gap:6px;flex:none}
+.workout-panel .row:last-child{margin-top:auto}
+.workout-panel button{min-height:42px}
+.workout-panel .choice{padding:6px 12px}
+.workout-panel .clock{font-size:clamp(32px,7vw,54px);line-height:1.05;flex:none}
+.workout-panel label{flex:none}.workout-panel label input{margin:3px 0 0;padding:7px}
+@media(max-width:760px){
+ header{height:54px;padding:0 12px}
+ main{padding:16px 13px 28px}
+ .in-session main{padding:7px 10px max(7px,env(safe-area-inset-bottom))}
+ .workout-focus{height:calc(100vh - 68px);height:calc(100dvh - 68px - env(safe-area-inset-bottom));gap:5px}
+ .workout-panel{padding:10px;gap:5px;border-radius:14px}
+ .workout-panel .note{font-size:12px;padding-left:7px}
+ .workout-panel .row button{padding:7px 10px;font-size:14px}
+ .workout-panel .technique-block p{font-size:14px}
+ .workout-panel .technique-block{padding:6px 9px}
+}
+@media(max-height:520px){
+ .workout-focus{height:auto;min-height:calc(100dvh - 68px)}
+ .workout-panel{overflow:visible}
+ .workout-panel .step-visual{flex:none;height:110px}
+}
+
+.brand{white-space:nowrap;display:flex;align-items:center}
+.calm-cover{width:100%;height:min(24vh,180px);object-fit:cover;border-radius:12px;margin:10px 0}
+.calm-steps summary{cursor:pointer;padding:9px 0;color:var(--muted)}
+.workout-panel label:has(#weight){display:flex;align-items:center;justify-content:space-between;gap:8px}
+.workout-panel label #weight{width:82px;margin:0}
+@media(max-width:760px){
+ .hero{min-height:245px}
+ .hero-copy{padding:18px}
+ .intro{margin-bottom:14px}
+ .intro h1{font-size:30px}
+ .section{margin-top:22px}
+ .workout-panel .tech-preview{-webkit-line-clamp:2}
+ .workout-panel .tech-details summary{min-height:22px}
+}
+@media(max-width:360px){
+ .brand{font-size:16px;padding:4px 0}
+ .brand .mark{margin-right:5px}
+ .in-session .header-actions .pill{display:none}
+ .workout-panel .row button{font-size:13px;padding:6px 8px}
+}
+
+.technique-block:has(details[open]) .tech-preview{display:none}

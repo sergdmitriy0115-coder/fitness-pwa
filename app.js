@@ -3,7 +3,7 @@ const $=s=>document.querySelector(s), main=$('#main');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-const navs=[['home','Сегодня'],['plans','Планы'],['library','Библиотека'],['calendar','Календарь'],['settings','Настройки']];
+const navs=[['home','Главная'],['plans','Планы'],['library','Библиотека'],['calendar','Календарь'],['settings','Настройки']];
 const letters=['А','Б','В'], keys={'А':'a','Б':'b','В':'v'}, titles={'А':'Грудь и плечи','Б':'Спина и руки','В':'Ноги и верх тела'};
 const cover={'А':'assets/plan-a-desktop.jpg','Б':'assets/plan-covers/09.4/plan-b.jpg','В':'assets/plan-covers/09.4/plan-v.jpg'};
 const calmCover={yoga:'assets/photo-reference/calm-yoga-mat.jpg',shoulders:'assets/plan-covers/09.4/shoulders.jpg',legs:'assets/plan-covers/09.4/legs.jpg'};
@@ -34,7 +34,7 @@ function coverCard(title,src,sub,action,value){return '<article class="cover">'+
 function durationButtons(){return ['15','30','full'].map(d=>button(d==='full'?'45–60 минут':d+' минут','duration',d,'choice '+(duration===d?'selected':''))).join('')}
 function home(){
  const l=state.queue, active=state.active;
- return heading('ПЛАН НА СЕГОДНЯ','Тренировка в своём темпе.','Выбери длительность — состав уже готов.')+
+ return heading('ЛИЧНЫЙ ПЛАН','Сегодня','Выбери длительность занятия.')+
  '<article class="hero">'+pic(cover[l],'','Обложка плана '+l)+'<div class="hero-copy"><p class="eyebrow">СИЛОВАЯ · БЛИЖАЙШИЙ ПЛАН</p><h2>'+l+' · '+titles[l]+'</h2><p class="muted">Дома · очередь А → Б → В</p><div class="row">'+durationButtons()+'</div><div class="row">'+(active?button('Продолжить занятие','resume','','primary'):button('Начать тренировку','start',l,'primary'))+button('Состав и карта','plan',l)+'</div></div></article>'+
  section('План в движении','<div class="rail">'+letters.map(x=>coverCard(x+' · '+titles[x],cover[x],'СИЛОВОЙ ПЛАН','plan',x)).join('')+'</div>')+
  section('Размяться или восстановиться','<div class="rail">'+program.calm_programs.map(x=>coverCard(x.name,calmCover[x.id],Math.round(x.duration_seconds/60)+' минут','calm',x.id)).join('')+'</div>');
@@ -100,9 +100,10 @@ function planModal(l){
 }
 function calmModal(id){
  const p=program.calm_programs.find(x=>x.id===id);if(!p)return;
- showModal('<p class="eyebrow">СПОКОЙНЫЙ КОМПЛЕКС</p><h2>'+esc(p.name)+'</h2>'+
- '<ol>'+p.steps.map(s=>'<li>'+esc(s.name)+' · '+Math.round(s.seconds/60*10)/10+' мин</li>').join('')+'</ol>'+
- button('Начать комплекс','start-calm',id,'primary'));
+ showModal('<p class="eyebrow">СПОКОЙНЫЙ КОМПЛЕКС · '+Math.round(p.duration_seconds/60)+' МИН</p><h2>'+esc(p.name)+'</h2>'+
+ (calmCover[id]?pic(calmCover[id],'calm-cover',p.name):'')+
+ '<div class="row">'+button('Начать комплекс','start-calm',id,'primary')+'</div>'+
+ '<details class="calm-steps"><summary>Посмотреть '+p.steps.length+' шагов</summary><ol>'+p.steps.map(s=>'<li>'+esc(s.name)+' · '+Math.round(s.seconds/60*10)/10+' мин</li>').join('')+'</ol></details>');
 }
 function activeRows(a){
  const rows=a.kind==='custom'?(state.custom.find(x=>x.id===a.customId)?.rows||a.rows||[]):rowsFor(a.letter,a.duration);
@@ -156,7 +157,9 @@ function sessionVisual(id,key){
  (frames.length>1?'<div class="row pose-switch">'+frames.map((f,i)=>button(i===0?'Начало':i===1?'Конец':'Кадр '+(i+1),'session-pose',String(i),'choice '+(i===index?'selected':''))).join('')+'</div>':'');
 }
 function techniqueBlock(text){
- return '<section class="technique-block"><h3>Техника выполнения</h3><p>'+esc(text||'Следуй описанию упражнения в библиотеке.')+'</p></section>';
+ const full=text||'Следуй описанию упражнения в библиотеке.';
+ return '<section class="technique-block"><h3>Техника выполнения</h3><p class="tech-preview">'+esc(full)+'</p>'+
+ (full.length>80?'<details class="tech-details"><summary>Вся техника</summary><p>'+esc(full)+'</p></details>':'')+'</section>';
 }
 function session(){
  const a=state.active;if(!a)return heading('ЗАНЯТИЕ','Нет активного занятия')+button('На главную','nav','home');
@@ -183,7 +186,8 @@ function session(){
    '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
    '<div class="row">'+button('Подход выполнен','set','','primary')+button('Заменить','replace',id)+button('Пропустить упражнение','skip')+'</div>';
  }
- return '<div class="focus">'+heading('ТЕКУЩЕЕ ЗАНЯТИЕ',title||'Тренировка')+'<article class="card">'+body+'</article><div class="row">'+button('На главную','nav','home')+button('Завершить досрочно','finish-partial')+'</div></div>';
+ return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div>'+
+ button('Завершить','finish-partial','','secondary end-session')+'</div><article class="card workout-panel">'+body+'</article></div>';
 }
 function clockText(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
 function timer(){
@@ -244,7 +248,17 @@ function builder(){
  const line=()=>'<div class="builder-row card"><label>Упражнение<select class="build-ex">'+opts+'</select></label><div class="row"><label>Подходы<input class="build-sets" type="number" min="1" max="10" value="2"></label><label>Повторы / секунды<input class="build-reps" type="number" min="1" max="600" value="8"></label></div></div>';
  showModal('<h2>Свой план</h2><label>Название<input id="build-name" maxlength="80" placeholder="Например, короткая тренировка"></label><div id="build-rows">'+line()+'</div><div class="row">'+button('Добавить упражнение','build-add')+button('Сохранить план','build-save','','primary')+'</div>');
 }
+function closeMenu(){
+ const nav=$('#nav'),toggle=$('#menu-toggle');nav.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Открыть меню');
+}
+$('#menu-toggle').addEventListener('click',()=>{
+ const nav=$('#nav'),toggle=$('#menu-toggle'),open=nav.hidden;
+ nav.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.setAttribute('aria-label',open?'Закрыть меню':'Открыть меню');
+});
+document.addEventListener('click',e=>{if(!e.target.closest('#nav,#menu-toggle'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
 function render(){
+ document.body.classList.toggle('in-session',screen==='session');
  $('#nav').innerHTML=navs.map(([id,n])=>'<button data-nav="'+id+'" class="'+(screen===id?'active':'')+'">'+n+'</button>').join('');
  $('#connection').textContent=!navigator.onLine?'Офлайн':offlineReady?'Готово офлайн':'Локальный профиль';
  const views={home,plans,library,calendar,settings,session};
@@ -274,7 +288,7 @@ document.addEventListener('change',async e=>{
 });
 let busy=false;
 document.addEventListener('click',async e=>{
- const nav=e.target.closest('[data-nav]');if(nav){screen=nav.dataset.nav;if($('#modal').open)$('#modal').close();render();window.scrollTo(0,0);return}
+ const nav=e.target.closest('[data-nav]');if(nav){closeMenu();screen=nav.dataset.nav;if($('#modal').open)$('#modal').close();render();window.scrollTo(0,0);return}
  if(e.target.id==='close-modal'){$('#modal').close();return}
  const b=e.target.closest('[data-action]');if(!b||busy)return;
  const action=b.dataset.action,v=b.dataset.value;let changed=false;
@@ -282,7 +296,7 @@ document.addEventListener('click',async e=>{
  try{
   switch(action){
    case 'duration':duration=v;if($('#modal').open&&selectedPlan)planModal(selectedPlan);else render();break;
-   case 'nav':screen=v;render();break;
+   case 'nav':closeMenu();screen=v;render();break;
    case 'month':monthOffset=Math.max(-120,Math.min(120,monthOffset+Number(v)));render();break;
    case 'plan':planModal(v);break;
    case 'plan-map':{const rows=rowsFor(selectedPlan,duration),groups=[...new Set(rows.flatMap(r=>muscles.exercises[r.exercise_id]?.primary||[]))];const box=$('#modal-content .map');if(box){const temp=document.createElement('div');temp.innerHTML=mapHtml(groups,v==='back');box.replaceWith(temp.firstElementChild);highlightMaps($('#modal-content'));}break}
