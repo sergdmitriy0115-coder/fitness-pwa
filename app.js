@@ -156,10 +156,13 @@ function sessionVisual(id,key){
  '<figcaption>Техника движения</figcaption></figure>'+
  (frames.length>1?'<div class="row pose-switch">'+frames.map((f,i)=>button(i===0?'Начало':i===1?'Конец':'Кадр '+(i+1),'session-pose',String(i),'choice '+(i===index?'selected':''))).join('')+'</div>':'');
 }
+let currentTechnique='';
 function techniqueBlock(text){
- const full=text||'Следуй описанию упражнения в библиотеке.';
- return '<section class="technique-block"><h3>Техника выполнения</h3><p class="tech-preview">'+esc(full)+'</p>'+
- (full.length>80?'<details class="tech-details"><summary>Вся техника</summary><p>'+esc(full)+'</p></details>':'')+'</section>';
+ currentTechnique=text||'Следуй описанию упражнения в библиотеке.';
+ const first=currentTechnique.match(/^.*?[.!?](?:\s|$)/)?.[0]?.trim()||currentTechnique;
+ const brief=first.length>90?first.slice(0,87).replace(/\s+\S*$/,'')+'…':first;
+ return '<section class="technique-block"><div><h3>Техника</h3><p>'+esc(brief)+'</p></div>'+
+ '<button class="help-button" data-action="tech-help" aria-label="Полная техника выполнения">?</button></section>';
 }
 function session(){
  const a=state.active;if(!a)return heading('ЗАНЯТИЕ','Нет активного занятия')+button('На главную','nav','home');
@@ -184,7 +187,7 @@ function session(){
    sessionVisual(id,'main-'+a.row+'-'+id)+techniqueBlock(info.technique||r.text)+
    '<p class="note">Подход '+(a.set+1)+' из '+r.sets+' · '+r.reps_or_seconds+' повторов / секунд по плану</p>'+
    '<label>Вес одной гантели, кг<input id="weight" type="number" min="0" max="200" step="0.5" value="'+(r.weight_each_kg||0)+'"></label>'+
-   '<div class="row">'+button('Подход выполнен','set','','primary')+button('Заменить','replace',id)+button('Пропустить упражнение','skip')+'</div>';
+   '<div class="row session-actions">'+button('Подход выполнен','set','','primary')+button('Ещё','session-more',id)+'</div>';
  }
  return '<div class="focus workout-focus"><div class="workout-top"><div><p class="eyebrow">ЗАНЯТИЕ</p><p class="workout-title">'+esc(title||'Тренировка')+'</p></div>'+
  button('Завершить','finish-partial','','secondary end-session')+'</div><article class="card workout-panel">'+body+'</article></div>';
@@ -308,10 +311,12 @@ document.addEventListener('click',async e=>{
    case 'start-calm':startCalm(v);changed=true;break;
    case 'resume':screen='session';render();break;
    case 'timer':timer();break;
+   case 'tech-help':showModal('<p class="eyebrow">ПОДСКАЗКА</p><h2>Техника выполнения</h2><p class="help-text">'+esc(currentTechnique)+'</p>');break;
+   case 'session-more':showModal('<h2>Действия с упражнением</h2><div class="row">'+button('Заменить','replace',v)+button('Пропустить упражнение','skip')+'</div>');break;
    case 'session-pose':sessionPose.index=Number(v);render();break;
    case 'next':next();changed=true;break;
    case 'set':if(advanceSet()!==false)changed=true;break;
-   case 'skip':if(confirm('Пропустить оставшиеся подходы упражнения?')){advanceSet(true);changed=true}break;
+   case 'skip':if($('#modal').open)$('#modal').close();if(confirm('Пропустить оставшиеся подходы упражнения?')){advanceSet(true);changed=true}break;
    case 'finish-partial':if(confirm('Завершить занятие досрочно и сохранить его как частичное?')){complete(true);changed=true}break;
    case 'finish':complete(false);changed=true;break;
    case 'replace':{

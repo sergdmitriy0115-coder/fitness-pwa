@@ -91,3 +91,11 @@ main{max-width:1450px;margin:auto;padding:20px 24px 36px}
 }
 
 .technique-block:has(details[open]) .tech-preview{display:none}
+
+.workout-panel .technique-block{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;background:transparent;border-left:2px solid var(--accent);padding:5px 8px}
+.technique-block>div{min-width:0}
+.workout-panel .technique-block p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.help-button{flex:none;width:38px;height:38px;min-height:38px!important;border:1px solid var(--edge);background:#263542;border-radius:50%;font-weight:750;font-size:19px;color:#f2f5f8}
+.help-text{margin-top:12px;line-height:1.55}
+.workout-panel .session-actions .primary{flex:1}
+.workout-panel .session-actions .secondary{min-width:64px}
