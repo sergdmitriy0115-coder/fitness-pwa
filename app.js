@@ -228,14 +228,14 @@ function advanceSet(skip=false){
  return true;
 }
 function calendar(){
- const current=new Date(),now=new Date(current.getFullYear(),current.getMonth()+monthOffset,1),y=now.getFullYear(),m=now.getMonth(),first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ const current=new Date(),now=new Date(current.getFullYear(),current.getMonth()+monthOffset,1),y=now.getFullYear(),m=now.getMonth(),first=(new Date(y,m,1).getDay()-goalPrefs().weekStart+7)%7,days=new Date(y,m+1,0).getDate();
  const prefix=y+'-'+String(m+1).padStart(2,'0')+'-';
  const cells=Array.from({length:first},()=>'<div></div>').join('')+Array.from({length:days},(_,i)=>{
   const date=prefix+String(i+1).padStart(2,'0'),done=state.history.some(x=>x.date===date);
   return '<div class="day '+(done?'done':'')+'">'+(i+1)+(done?' · ●':'')+'</div>';
  }).join('');
  return heading('ИСТОРИЯ','Календарь','Занятия хранятся на этом устройстве.')+
- '<article class="card"><div class="row">'+button('←','month','-1')+'<h2>'+esc(now.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}))+'</h2>'+button('→','month','1')+'</div><div class="calendar">'+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(d=>'<div class="muted">'+d+'</div>').join('')+cells+'</div></article>'+
+ '<article class="card"><div class="row">'+button('←','month','-1')+'<h2>'+esc(now.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}))+'</h2>'+button('→','month','1')+'</div><div class="calendar">'+Array.from({length:7},(_,i)=>['Вс','Пн','Вт','Ср','Чт','Пт','Сб'][(i+goalPrefs().weekStart)%7]).map(d=>'<div class="muted">'+d+'</div>').join('')+cells+'</div></article>'+
  section('Последние занятия',state.history.length?'<div class="grid">'+state.history.map(x=>'<article class="card"><p class="eyebrow">'+esc(x.date)+'</p><h3>'+esc(x.name)+'</h3><p class="muted">'+(x.partial?'Частично':'Завершено')+'</p></article>').join('')+'</div>':'<p class="muted">Пока нет записей. Заверши первое занятие.</p>');
 }
 function settings(){
@@ -298,6 +298,12 @@ document.addEventListener('click',async e=>{
  busy=true;
  try{
   switch(action){
+   case 'goal-settings':goalModal();break;
+   case 'goal-save':{
+    const days=Number(document.querySelector('input[name="goal-days"]:checked')?.value),weekStart=Number($('#goal-start').value);
+    if(days>=1&&days<=7&&Number.isInteger(weekStart)&&weekStart>=0&&weekStart<=6){state.goal={days,weekStart};$('#modal').close();changed=true;toast('Цель сохранена')}
+    break;
+   }
    case 'duration':duration=v;if($('#modal').open&&selectedPlan)planModal(selectedPlan);else render();break;
    case 'nav':closeMenu();screen=v;render();break;
    case 'month':monthOffset=Math.max(-120,Math.min(120,monthOffset+Number(v)));render();break;
@@ -364,14 +370,28 @@ async function init(){
 }
 init();
 
+
+function goalPrefs(){
+ const g=state.goal||{};
+ return {days:Number.isInteger(g.days)&&g.days>=1&&g.days<=7?g.days:3,
+         weekStart:Number.isInteger(g.weekStart)&&g.weekStart>=0&&g.weekStart<=6?g.weekStart:1};
+}
 function tempoWeek(){
- const now=new Date(), monday=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7);
- const days=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+ const g=goalPrefs(),now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()-g.weekStart+7)%7);
+ const names=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
  const dateKey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
- const week=days.map((n,i)=>{const d=new Date(monday);d.setDate(d.getDate()+i);return {n,d,key:dateKey(d)}});
- const done=state.history.filter(x=>!x.partial&&week.some(d=>d.key===x.date)).length;
- return '<div class="tempo-week"><div class="tempo-week-head"><b>Цель на неделю</b><span>'+done+' / 3</span></div><div class="tempo-days">'+
- week.map(d=>'<button data-nav="calendar" class="'+(d.key===today()?'today ':'')+(state.history.some(x=>x.date===d.key)?'done':'')+'"><small>'+d.n+'</small><b>'+d.d.getDate()+'</b></button>').join('')+'</div></div>';
+ const week=Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return {n:names[d.getDay()],d,key:dateKey(d)}});
+ const done=new Set(state.history.filter(x=>!x.partial&&week.some(d=>d.key===x.date)).map(x=>x.date)).size;
+ return '<div class="tempo-week"><button class="tempo-goal-open" data-action="goal-settings" aria-label="Изменить цель на неделю"><b>Цель на неделю</b><span>'+done+' / '+g.days+' <i aria-hidden="true">✎</i></span></button><div class="tempo-days">'+
+ week.map(d=>'<button data-nav="calendar" class="'+(d.key===today()?'today ':'')+(state.history.some(x=>x.date===d.key&&!x.partial)?'done':'')+'"><small>'+d.n+'</small><b>'+d.d.getDate()+'</b></button>').join('')+'</div></div>';
+}
+function goalModal(){
+ const g=goalPrefs();
+ showModal('<p class="eyebrow">НАСТРОЙКА</p><h2>Цель на неделю</h2><p class="muted">Выбери, сколько дней в неделю планируешь тренироваться. Несколько занятий за день считаются одним днём.</p>'+
+ '<fieldset class="goal-field"><legend>Тренировочных дней</legend><div class="goal-options">'+
+ Array.from({length:7},(_,i)=>'<label><input type="radio" name="goal-days" value="'+(i+1)+'" '+(g.days===i+1?'checked':'')+'><span>'+(i+1)+'</span></label>').join('')+'</div></fieldset>'+
+ '<label class="goal-start">Первый день недели<select id="goal-start">'+['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'].map((n,i)=>'<option value="'+i+'" '+(g.weekStart===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+ '<div class="row">'+button('Сохранить','goal-save','','primary')+'</div>');
 }
 function home(){
  const l=state.queue,active=state.active;
