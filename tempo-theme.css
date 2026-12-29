@@ -1,0 +1,32 @@
+.theme-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.theme-options button{min-height:44px}
+main,#modal{touch-action:pan-y}
+.rail,.tempo-carousel{touch-action:pan-x pan-y}
+html[data-theme="night"]{
+  color-scheme:dark;--bg:#211e1a;--panel:#302b25;--edge:#50463b;
+  --text:#f4e9db;--muted:#c3b4a3;--accent:#ee946f;--deep:#1b1713;
+}
+html[data-theme="night"] header,html[data-theme="night"] #nav,
+html[data-theme="night"] .menu-toggle,html[data-theme="night"] .secondary,
+html[data-theme="night"] .choice,html[data-theme="night"] .help-button,
+html[data-theme="night"] input,html[data-theme="night"] select{
+  background:var(--panel);color:var(--text);border-color:var(--edge);
+}
+html[data-theme="night"] .primary{color:#24140d;background:#ee946f;border-color:#ee946f}
+html[data-theme="night"] .choice.selected,html[data-theme="night"] .theme-options .selected,
+html[data-theme="night"] .tempo-days .today,html[data-theme="night"] .day.done{
+  background:#543526;color:#ffd9c2;border-color:#ba7250;
+}
+html[data-theme="night"] .tempo-search{background:#383127;color:var(--muted)}
+html[data-theme="night"] .workout-panel .technique-block{background:#393027;border-color:var(--edge)}
+html[data-theme="night"] .workout-panel .technique-block h3,
+html[data-theme="night"] .link{color:#ffb798}
+html[data-theme="night"] .rest-countdown,html[data-theme="night"] .ready-screen{
+  background:linear-gradient(145deg,#443123,#32271f);color:var(--text);
+}
+html[data-theme="night"] .rest-countdown .eyebrow,
+html[data-theme="night"] .rest-countdown .rest-adjust{color:#ffdbc5}
+html[data-theme="night"] .rest-countdown .rest-adjust{background:#543526}
+html[data-theme="night"] .quick-refresh #launch-screen{background:#211e1ae8}
+html[data-theme="night"] .quick-refresh .refresh-indicator{background:var(--panel);color:var(--text);border-color:var(--edge)}
+html[data-theme="night"] .workout-progress{background:var(--edge)}

@@ -39,9 +39,10 @@ function home(){
  section('План в движении','<div class="rail">'+letters.map(x=>coverCard(x+' · '+titles[x],cover[x],'СИЛОВОЙ ПЛАН','plan',x)).join('')+'</div>')+
  section('Размяться или восстановиться','<div class="rail">'+program.calm_programs.map(x=>coverCard(x.name,calmCover[x.id],Math.round(x.duration_seconds/60)+' минут','calm',x.id)).join('')+'</div>');
 }
-function mapHtml(ids=[],back=false){
- const src=back?'assets/muscle-map/male-back.svg':'assets/muscle-map/male-front.svg';
- return '<div class="map" data-map="'+esc(ids.join(','))+'">'+pic(src,'body-map',back?'Вид сзади':'Вид спереди')+'</div><p class="note">'+esc(ids.map(x=>muscles.groups[x]?.name||x).join(' · ')||'Группы указаны ориентировочно.')+'</p>';
+function combinedFigures(ids){
+ const primary=[...new Set(ids.flatMap(id=>muscles.exercises[id]?.primary||[]))];
+ const supporting=[...new Set(ids.flatMap(id=>muscles.exercises[id]?.supporting||[]))].filter(id=>!primary.includes(id));
+ return muscleFigures({primary,supporting});
 }
 function plans(){
  return heading('КАТАЛОГ','Планы тренировок','Выбирай готовый план или собери свой.')+
@@ -68,18 +69,7 @@ function library(){
  '<select id="equipment-filter" aria-label="Инвентарь"><option value="">Весь инвентарь</option><option value="dumbbells" '+(equipmentFilter==='dumbbells'?'selected':'')+'>Гантели</option><option value="body" '+(equipmentFilter==='body'?'selected':'')+'>Без гантелей</option></select></div><div class="grid" id="lib-grid">'+
  entries.map(x=>'<article class="card">'+(x.frames[0]?pic(x.frames[0].src,'exercise',x.name):'')+'<h3>'+esc(x.name)+'</h3><p class="muted">'+esc(program.exercise_texts[x.id]?.technique||'Спокойный комплекс · инструкция в карточке')+'</p>'+button('Открыть кадры','exercise',x.id)+'</article>').join('')+'</div>';
 }
-function showModal(html){$('#modal-content').innerHTML=html;if(!$('#modal').open)$('#modal').showModal();highlightMaps($('#modal-content'))}
-function highlightMaps(root){
- root.querySelectorAll('[data-map]').forEach(async box=>{
-  const ids=(box.dataset.map||'').split(',');
-  const image=box.querySelector('img');if(!image)return;
-  try{const response=await fetch(image.src);const svg=await response.text();if(!svg.startsWith('<svg'))return;
-   const doc=new DOMParser().parseFromString(svg,'image/svg+xml'),el=doc.documentElement;
-   const style=doc.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='.body-outline{fill:#344553;stroke:#718494;stroke-width:1}.body-seam{fill:none;stroke:#718494;stroke-width:1}.muscle-shape{fill:#465867;stroke:#263541;stroke-width:1}.muscle-region.active .muscle-shape{fill:#ee5964}';
-   el.prepend(style);el.querySelectorAll('[data-region]').forEach(g=>g.classList.toggle('active',ids.includes(g.getAttribute('data-region'))));el.setAttribute('height','200');el.setAttribute('width','120');image.replaceWith(document.importNode(el,true));
-  }catch{}
- });
-}
+function showModal(html){$('#modal-content').innerHTML=html;if(!$('#modal').open)$('#modal').showModal()}
 function exerciseModal(id,index=0){
  const entry=art(id);if(!entry)return;
  const info=program.exercise_texts[id]||program.calm_programs.flatMap(p=>p.steps).find(x=>x.id===id)||{};
@@ -94,14 +84,14 @@ function exerciseModal(id,index=0){
 function planModal(l){
  selectedPlan=l;const rows=rowsFor(l,duration),groups=[...new Set(rows.flatMap(r=>muscles.exercises[r.exercise_id]?.primary||[]))];
  showModal('<p class="eyebrow">СОСТАВ ПЛАНА</p><h2>'+esc(l+' · '+titles[l])+'</h2><div class="row">'+durationButtons()+'</div>'+
- mapHtml(groups)+'<div class="row">'+button('Вид спереди','plan-map','front')+button('Вид сзади','plan-map','back')+'</div>'+
+ combinedFigures(rows.map(r=>r.exercise_id))+
  '<ol>'+rows.map(r=>'<li>'+esc(exName(r.exercise_id))+' · '+r.sets+' подход. · '+r.reps_or_seconds+'</li>').join('')+'</ol>'+
  '<div class="row">'+button('Начать этот план','start',l,'primary')+'</div><p class="note">Просмотр не меняет очередь.</p>');
 }
 function calmModal(id){
  const p=program.calm_programs.find(x=>x.id===id);if(!p)return;
  showModal('<p class="eyebrow">СПОКОЙНЫЙ КОМПЛЕКС · '+Math.round(p.duration_seconds/60)+' МИН</p><h2>'+esc(p.name)+'</h2>'+
- (calmCover[id]?pic(calmCover[id],'calm-cover',p.name):'')+
+ (calmCover[id]?pic(calmCover[id],'calm-cover',p.name):'')+combinedFigures(p.steps.map(x=>x.id))+
  '<div class="row">'+button('Начать комплекс','start-calm',id,'primary')+'</div>'+
  '<details class="calm-steps"><summary>Посмотреть '+p.steps.length+' шагов</summary><ol>'+p.steps.map(s=>'<li>'+esc(s.name)+' · '+Math.round(s.seconds/60*10)/10+' мин</li>').join('')+'</ol></details>');
 }
@@ -315,7 +305,7 @@ function calendar(){
  section('Последние занятия',state.history.length?'<div class="grid">'+state.history.map(x=>'<article class="card"><p class="eyebrow">'+esc(x.date)+'</p><h3>'+esc(x.name)+'</h3><p class="muted">'+(x.partial?'Частично':'Завершено')+'</p></article>').join('')+'</div>':'<p class="muted">Пока нет записей. Заверши первое занятие.</p>');
 }
 function settings(){
- return heading('ЛИЧНОЕ ПРИЛОЖЕНИЕ','Настройки','Данные хранятся в браузере этого устройства.')+
+ return heading('ЛИЧНОЕ ПРИЛОЖЕНИЕ','Настройки','Данные хранятся в браузере этого устройства.')+themeSettings()+
  '<section class="section card"><h2>Установка</h2><p class="muted">Установи приложение через меню браузера. На iPhone открой Safari → Поделиться → На экран «Домой».</p>'+
  button('Установить приложение','install','','primary')+'<p class="note">Для установки нужен HTTPS или localhost. После первой полной загрузки доступны офлайн-материалы.</p></section>'+
  '<section class="section card"><h2>Резервная копия</h2><p class="muted">Перенеси файл на другое устройство или сохрани на компьютере.</p><div class="row">'+
@@ -395,10 +385,10 @@ document.addEventListener('click',async e=>{
    case 'nav':closeMenu();screen=v;render();break;
    case 'month':monthOffset=Math.max(-120,Math.min(120,monthOffset+Number(v)));render();break;
    case 'plan':planModal(v);break;
-   case 'plan-map':{const rows=rowsFor(selectedPlan,duration),groups=[...new Set(rows.flatMap(r=>muscles.exercises[r.exercise_id]?.primary||[]))];const box=$('#modal-content .map');if(box){const temp=document.createElement('div');temp.innerHTML=mapHtml(groups,v==='back');box.replaceWith(temp.firstElementChild);highlightMaps($('#modal-content'));}break}
+
    case 'exercise':exerciseModal(v);break;
    case 'frame':{const [id,i]=v.split('|');exerciseModal(id,Number(i));break}
-   case 'map-back':{const g=muscles.exercises[v];if(g){const box=$('#modal-content .map'),temp=document.createElement('div');temp.innerHTML=mapHtml([...g.primary,...g.supporting],true);box.replaceWith(temp.firstElementChild);highlightMaps($('#modal-content'));}break}
+
    case 'calm':calmModal(v);break;
    case 'start':startStrength(v);changed=true;break;
    case 'start-calm':startCalm(v);changed=true;break;
@@ -432,7 +422,7 @@ document.addEventListener('click',async e=>{
     if(!name||!rows.length||rows.length>30||rows.some(r=>!Number.isInteger(r.sets)||r.sets<1||r.sets>10||!Number.isInteger(r.reps_or_seconds)||r.reps_or_seconds<1||r.reps_or_seconds>600)){toast('Проверь название и параметры');break}
     state.custom.push({id:uid(),name,rows});$('#modal').close();screen='plans';changed=true;break;
    }
-   case 'custom':{const p=state.custom.find(x=>x.id===v);if(p)showModal('<h2>'+esc(p.name)+'</h2><ol>'+p.rows.map(r=>'<li>'+esc(exName(r.exercise_id))+' · '+r.sets+'</li>').join('')+'</ol>'+button('Начать','start-custom',v,'primary'));break}
+   case 'custom':{const p=state.custom.find(x=>x.id===v);if(p)showModal('<h2>'+esc(p.name)+'</h2>'+combinedFigures(p.rows.map(r=>r.exercise_id))+'<ol>'+p.rows.map(r=>'<li>'+esc(exName(r.exercise_id))+' · '+r.sets+'</li>').join('')+'</ol>'+button('Начать','start-custom',v,'primary'));break}
    case 'start-custom':startStrength(null,v);changed=true;break;
    case 'delete-custom':if(confirm('Удалить свой план?')){state.custom=state.custom.filter(x=>x.id!==v);changed=true}break;
    case 'export':await exportBackup();break;
@@ -445,13 +435,27 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){const pos=e.target.selectionStart;filter=e.target.value;main.innerHTML=library();const input=$('#search');input.focus();input.setSelectionRange(pos,pos)}});
 let swipeStart=null;
+const screenTrail=[];
+document.addEventListener('click',e=>{
+ const nav=e.target.closest('[data-nav], [data-action="nav"], [data-action="start"], [data-action="resume"], [data-action="start-calm"]');
+ if(nav && screen!=='session')screenTrail.push(screen);
+},true);
+function swipeBack(){
+ if($('#modal').open){$('#modal').close();return;}
+ if(!$('#nav').hidden){closeMenu();return;}
+ if(screen==='session'){previousStep();return;}
+ const previous=screenTrail.pop();
+ if(previous && previous!==screen){screen=previous;render();window.scrollTo(0,0);}
+ else if(screen!=='home'){screen='home';render();window.scrollTo(0,0);}
+}
 document.addEventListener('touchstart',e=>{
- if(screen!=='session'||$('#modal').open||e.touches.length!==1||e.target.closest('input,select,textarea,button,summary')){swipeStart=null;return}
+ if(e.touches.length!==1||e.target.closest('input,select,textarea,button,summary,.tempo-carousel,.rail')){swipeStart=null;return;}
  const t=e.touches[0];swipeStart={x:t.clientX,y:t.clientY};
 },{passive:true});
 document.addEventListener('touchend',e=>{
- if(!swipeStart)return;const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;
- if(dx< -70&&Math.abs(dx)>Math.abs(dy)*1.6&&!$('#modal').open)previousStep();
+ if(!swipeStart)return;
+ const t=e.changedTouches[0],dx=t.clientX-swipeStart.x,dy=t.clientY-swipeStart.y;swipeStart=null;
+ if(Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.6)swipeBack();
 },{passive:true});
 document.addEventListener('touchcancel',()=>{swipeStart=null},{passive:true});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e});
@@ -535,7 +539,7 @@ const figurePaths={
  }
 };
 function muscleFigures(id,compact=false){
- const g=muscles.exercises[id];if(!g)return '';
+ const g=typeof id==='object'?id:muscles.exercises[id];if(!g)return '';
  const primary=g.primary||[],support=g.supporting||[],rest=g.kind==='rest';
  const labels=primary.map(k=>muscles.groups[k]?.name||k).join(' · ');
  const face=side=>{
