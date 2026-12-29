@@ -305,7 +305,7 @@ function calendar(){
  section('Последние занятия',state.history.length?'<div class="grid">'+state.history.map(x=>'<article class="card"><p class="eyebrow">'+esc(x.date)+'</p><h3>'+esc(x.name)+'</h3><p class="muted">'+(x.partial?'Частично':'Завершено')+'</p></article>').join('')+'</div>':'<p class="muted">Пока нет записей. Заверши первое занятие.</p>');
 }
 function settings(){
- return heading('ЛИЧНОЕ ПРИЛОЖЕНИЕ','Настройки','Данные хранятся в браузере этого устройства.')+themeSettings()+
+ return heading('ЛИЧНОЕ ПРИЛОЖЕНИЕ','Настройки','Данные хранятся в браузере этого устройства.')+themeSettings()+(window.audioSettings?.()||'')+
  '<section class="section card"><h2>Установка</h2><p class="muted">Установи приложение через меню браузера. На iPhone открой Safari → Поделиться → На экран «Домой».</p>'+
  button('Установить приложение','install','','primary')+'<p class="note">Для установки нужен HTTPS или localhost. После первой полной загрузки доступны офлайн-материалы.</p></section>'+
  '<section class="section card"><h2>Резервная копия</h2><p class="muted">Перенеси файл на другое устройство или сохрани на компьютере.</p><div class="row">'+
@@ -338,6 +338,7 @@ function render(){
  $('#connection').textContent=!navigator.onLine?'Офлайн':offlineReady?'Готово офлайн':'Локальный профиль';
  const views={home,plans,library,calendar,settings,session};
  main.innerHTML=(views[screen]||home)();
+ window.audioRender?.(screen,state.active);
  if(screen==='session'&&state.active?.readyAt){
   const end=state.active.readyAt,tick=()=>{const left=Math.max(0,Math.ceil((end-Date.now())/1000));if(!left){clearInterval(clockId);render()}else if($('#ready-count'))$('#ready-count').textContent=left};
   clockId=setInterval(tick,100);tick();return;

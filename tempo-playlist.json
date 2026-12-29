@@ -1,0 +1,222 @@
+[
+  {
+    "id": "trap-01",
+    "title": "ITS A TRAP",
+    "author": "HoliznaCC0",
+    "category": "dark-trap",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/after-dark/its-a-trap-1/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 71.028,
+    "src": "assets/audio/music/trap-01.mp3"
+  },
+  {
+    "id": "trap-02",
+    "title": "Childs Play",
+    "author": "HoliznaCC0",
+    "category": "dark-trap",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/after-dark/childs-play-1/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 170.964,
+    "src": "assets/audio/music/trap-02.mp3"
+  },
+  {
+    "id": "trap-03",
+    "title": "Serial",
+    "author": "HoliznaCC0",
+    "category": "dark-trap",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/after-dark/serial-1/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 148.452,
+    "src": "assets/audio/music/trap-03.mp3"
+  },
+  {
+    "id": "trap-04",
+    "title": "Skill Test",
+    "author": "HoliznaCC0",
+    "category": "dark-trap",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/after-dark/skill-test/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 150.828,
+    "src": "assets/audio/music/trap-04.mp3"
+  },
+  {
+    "id": "trap-05",
+    "title": "WOLF",
+    "author": "HoliznaCC0",
+    "category": "dark-trap",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/after-dark/wolf-1/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 177.564,
+    "src": "assets/audio/music/trap-05.mp3"
+  },
+  {
+    "id": "beat-01",
+    "title": "Halloween Lofi",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/halloween-lofi/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 93.348,
+    "src": "assets/audio/music/beat-01.mp3"
+  },
+  {
+    "id": "beat-02",
+    "title": "Abducted",
+    "author": "HoliznaCC0",
+    "category": "hiphop-beat",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/abducted/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 189.42,
+    "src": "assets/audio/music/beat-02.mp3"
+  },
+  {
+    "id": "beat-03",
+    "title": "Dance Of The Dead",
+    "author": "HoliznaCC0",
+    "category": "hiphop-beat",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/dance-of-the-dead/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 240.468,
+    "src": "assets/audio/music/beat-03.mp3"
+  },
+  {
+    "id": "beat-04",
+    "title": "Shadow Self",
+    "author": "HoliznaCC0",
+    "category": "hiphop-beat",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/beats-from-the-crypt/shadow-self/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 222.276,
+    "src": "assets/audio/music/beat-04.mp3"
+  },
+  {
+    "id": "beat-05",
+    "title": "Movement",
+    "author": "HoliznaCC0",
+    "category": "hiphop-beat",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/left-overs/movement-1/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 172.884,
+    "src": "assets/audio/music/beat-05.mp3"
+  },
+  {
+    "id": "beat-06",
+    "title": "Good Vibes",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/left-overs/good-vibes/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 191.964,
+    "src": "assets/audio/music/beat-06.mp3"
+  },
+  {
+    "id": "lofi-01",
+    "title": "Infinite Echoes (Lofi, Dreamy, Soft)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/infinite-echoes-lofi-dreamy-soft/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 140.268,
+    "src": "assets/audio/music/lofi-01.mp3"
+  },
+  {
+    "id": "lofi-02",
+    "title": "Never Sleeping (Lofi, Dark, Sad)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/never-sleeping-lofi-dark-sad/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 184.572,
+    "src": "assets/audio/music/lofi-02.mp3"
+  },
+  {
+    "id": "lofi-03",
+    "title": "Birds (LoFi, Chill)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/birds-lofi-chill/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 169.692,
+    "src": "assets/audio/music/lofi-03.mp3"
+  },
+  {
+    "id": "lofi-04",
+    "title": "Peaceful Drift (Lofi, Nostalgic, Calm)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/peaceful-drift-lofi-nostalgic-calm/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 128.292,
+    "src": "assets/audio/music/lofi-04.mp3"
+  },
+  {
+    "id": "lofi-05",
+    "title": "Walking Away (Lofi, Peaceful, Motivating)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/walking-away-lofi-peaceful-motivating/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 156.036,
+    "src": "assets/audio/music/lofi-05.mp3"
+  },
+  {
+    "id": "lofi-06",
+    "title": "Lucid (Lofi, Dreamy, Chill)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/lucid-lofi-dreamy-chill/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 144.924,
+    "src": "assets/audio/music/lofi-06.mp3"
+  },
+  {
+    "id": "lofi-07",
+    "title": "Still Life (Lofi, Chill, Nostalgic)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/still-life-lofi-chill-nostalgic/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 134.844,
+    "src": "assets/audio/music/lofi-07.mp3"
+  },
+  {
+    "id": "lofi-08",
+    "title": "Saturation (Lofi, Calm, Relaxed)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/saturation-lofi-calm-relaxed/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 155.964,
+    "src": "assets/audio/music/lofi-08.mp3"
+  },
+  {
+    "id": "lofi-09",
+    "title": "Tokyo Sunset (Lofi, Peaceful, Soft)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/tokyo-sunset-lofi-peaceful-soft/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 138.996,
+    "src": "assets/audio/music/lofi-09.mp3"
+  },
+  {
+    "id": "lofi-10",
+    "title": "One Night In France (Lofi, Nostalgic, Chill)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/one-night-in-france-lofi-nostalgic-chill/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 194.796,
+    "src": "assets/audio/music/lofi-10.mp3"
+  },
+  {
+    "id": "lofi-11",
+    "title": "Color Of A Soul (Lofi, Calm, Nostalgic)",
+    "author": "HoliznaCC0",
+    "category": "lofi-ambient",
+    "source_url": "https://freemusicarchive.org/music/holiznacc0/public-domain-lofi/color-of-a-soul-lofi-calm-nostalgic/",
+    "license_id": "CC0-1.0",
+    "duration_seconds": 156.876,
+    "src": "assets/audio/music/lofi-11.mp3"
+  }
+]
